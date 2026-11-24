@@ -24,6 +24,7 @@
 - `adapter/build/`：构建期公共产物（如 `test_common/`）。
 - `interfaces/inner_api/`：HDF 对外稳定内部 API，子域 `core/`、`hdi/`、`host/`、`ipc/`、`osal/`、`utils/`；跨模块使用，属最高兼容性等级。
 - `docs/knowledge/`：稳定背景知识文档（`module-map.md`、`hdf_devmgr.md`、`hdf_devhost.md`）。
+- `docs/api-knowledge/`：[API 知识库](docs/api-knowledge/README.md)（API 清单、契约、场景用法、变更约束），面向 SDD 需求开发。
 - `figures/`：设计文档配图，仅供 docs 引用。
 
 构建入口是 `adapter/BUILD.gn`（`uhdf_entry` 子组件）。提交使用 `git commit -s`（DCO 签名），commit subject 遵循 `<scope>: <summary>` 格式（scope 使用如 `hdf_core`、`hdi-gen`、`uhdf2/host`、`khdf/linux` 等本仓已有前缀）。
