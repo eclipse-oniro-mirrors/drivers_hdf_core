@@ -624,11 +624,17 @@ void ReleaseLightDriver(struct HdfDeviceObject *device)
         }
     }
 
+    if (drvData->timer.realTimer != NULL) {
+        if (OsalTimerDelete(&drvData->timer) != HDF_SUCCESS) {
+            HDF_LOGE("%s: delete light timer fail!", __func__);
+        }
+    }
+
     HdfWorkDestroy(&drvData->work);
     HdfWorkQueueDestroy(&drvData->workQueue);
     (void)OsalMutexDestroy(&drvData->mutex);
-    OsalMemFree(drvData);
     g_lightDrvData = NULL;
+    OsalMemFree(drvData);
 }
 
 struct HdfDriverEntry g_lightDriverEntry = {
