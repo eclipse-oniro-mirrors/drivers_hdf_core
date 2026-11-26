@@ -575,6 +575,7 @@ static int32_t EsdResInit(struct DispEsd *esd, struct PanelData **panel)
             }
             esd->timer[i] = (OsalTimer *)OsalMemCalloc(sizeof(OsalTimer));
             if (esd->timer[i] == NULL) {
+                HDF_LOGE("%s timer malloc fail", __func__);
                 return HDF_FAILURE;
             }
             if (esd->panelEsd[i]->interval < ESD_DEFAULT_INTERVAL) {
