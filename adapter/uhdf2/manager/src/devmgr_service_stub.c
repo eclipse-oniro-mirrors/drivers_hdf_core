@@ -54,6 +54,21 @@ static void DevmgrServicehostClntGetPid(struct IDevmgrService *devmgrSvc, uint16
     return;
 }
 
+static struct DevHostServiceClnt *DevmgrServiceStubFindhostClnt(struct IDevmgrService *devmgrSvc, uint16_t hostId)
+{
+    struct DevmgrService *dmService = (struct DevmgrService *)devmgrSvc;
+    if (dmService == NULL) {
+        return NULL;
+    }
+    struct DevHostServiceClnt *hostClnt = NULL;
+    DLIST_FOR_EACH_ENTRY(hostClnt, &dmService->hosts, struct DevHostServiceClnt, node) {
+        if (hostClnt->hostId == hostId) {
+            return hostClnt;
+        }
+    }
+    return NULL;
+}
+
 static int32_t DevmgrServiceStubDispatchAttachDeviceHost(struct IDevmgrService *devmgrSvc, struct HdfSBuf *data)
 {
     uint32_t hostId = 0;
@@ -70,9 +85,30 @@ static int32_t DevmgrServiceStubDispatchAttachDeviceHost(struct IDevmgrService *
         HDF_LOGE("failed to read remote service from sbuf");
         return HDF_FAILURE;
     }
+
+    struct DevHostServiceClnt *hostClnt = DevmgrServiceStubFindhostClnt(devmgrSvc, hostId);
+    if (hostClnt == NULL) {
+        HDF_LOGE("failed to attach device host, hostClnt is null.");
+        return HDF_FAILURE;
+    }
+
+    /*
+    * Obtain proxy and assign hostService under hostLock to prevent race with
+    * CleanupDiedHostResources. If the host has already been stopped (hostPid < 0),
+    * reject the attach to avoid assigning a proxy that will be immediately recycled
+    */
+    OsalMutexLock(&hostClnt->hostLock);
     struct IDevHostService *hostIf = DevHostServiceProxyObtain(hostId, service);
+    if (hostIf == NULL) {
+        OsalMutexUnlock(&hostClnt->hostLock);
+        HDF_LOGE("failed to obtain host service proxy");
+        return HDF_FAILURE;
+    }
+    hostClnt->hostService = hostIf;
+    OsalMutexUnlock(&hostClnt->hostLock);
+
     DevmgrServicehostClntGetPid(devmgrSvc, (uint16_t)hostId);
-    return devmgrSvc->AttachDeviceHost(devmgrSvc, hostId, hostIf);
+    return DevHostServiceClntInstallDriver(hostClnt);
 }
 
 static int32_t DevmgrServiceStubDispatchAttachDevice(struct IDevmgrService *devmgrSvc, struct HdfSBuf *data)
