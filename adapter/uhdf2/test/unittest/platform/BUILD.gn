@@ -115,5 +115,6 @@ ohos_unittest("hdf_adapter_uhdf_test_platform_i2c_sec") {
   } else {
     external_deps = [ "hilog:libhilog" ]
   }
+  external_deps += [ "bounds_checking_function:libsec_shared" ]
 }
 
