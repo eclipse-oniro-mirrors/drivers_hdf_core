@@ -567,12 +567,10 @@ static int32_t EsdResInit(struct DispEsd *esd, struct PanelData **panel)
             esd->work[i] = (HdfWork *)OsalMemCalloc(sizeof(HdfWork));
             if (esd->work[i] == NULL) {
                 HDF_LOGE("%s work malloc fail", __func__);
-                EsdMemFree(esd);
                 return HDF_FAILURE;
             }
             esd->timer[i] = (OsalTimer *)OsalMemCalloc(sizeof(OsalTimer));
             if (esd->timer[i] == NULL) {
-                EsdMemFree(esd);
                 HDF_LOGE("%s timer malloc fail", __func__);
                 return HDF_FAILURE;
             }
@@ -581,7 +579,6 @@ static int32_t EsdResInit(struct DispEsd *esd, struct PanelData **panel)
             }
             ret = HdfWorkInit(esd->work[i], EsdWorkHandler, (void *)i);
             if (ret != HDF_SUCCESS) {
-                EsdMemFree(esd);
                 HDF_LOGE("%s HdfWorkInit fail", __func__);
                 return HDF_FAILURE;
             }
