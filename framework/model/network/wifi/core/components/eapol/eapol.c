@@ -110,6 +110,10 @@ static int32_t SendEapol(struct NetDevice *netDevice, struct EapolTx *buff)
         HDF_LOGE("%s::eapolTx->buff = null!", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
+    if (eapolTx->len == 0 || eapolTx->len > EAPOL_TX_BUFF_LEN_MAX) {
+        HDF_LOGE("%s: invalid eapolTx->len = %{public}u", __func__, eapolTx->len);
+        return HDF_ERR_INVALID_PARAM;
+    }
     netBuff = NetBufDevAlloc(netDevice, eapolTx->len);
     if (netBuff == NULL) {
         HDF_LOGE("%s : netBuff alloc fail!", __func__);
