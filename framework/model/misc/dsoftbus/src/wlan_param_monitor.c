@@ -75,6 +75,10 @@ void SoftbusWlanParamMonitorProcess(const struct HdfSBuf *reqData, struct HdfSBu
         HDF_LOGE("read command fail");
         return;
     }
+    if (data == NULL || dataSize < sizeof(uint32_t)) {
+        HDF_LOGE("invalid data or dataSize");
+        return;
+    }
     cmd = *((uint32_t *)data);
     HDF_LOGI("process command: %u", cmd);
     if (cmd == CMD_REQUEST_PARAM) {

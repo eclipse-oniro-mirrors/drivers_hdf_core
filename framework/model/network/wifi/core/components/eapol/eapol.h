@@ -14,6 +14,7 @@
 
 #define EAPOL_MAX_COUNT 10
 #define EAPOL_MAX_ENQUEUE_TIME 300 /* 300 Second */
+#define EAPOL_TX_BUFF_LEN_MAX 4096 /* max eapol tx buffer length */
 
 struct EapolData {
     bool regFlag;  /* is already registered */
