@@ -38,7 +38,7 @@
 #define HDI_BASE_INTERFACE_H
 
 #include <string>
-#ifdef __LITEOS__
+#if defined(__LITEOS__) || defined(HDI_LITE_BASE)
 #include <memory>
 #else
 #include <refbase.h>
@@ -49,7 +49,7 @@ namespace HDI {
 /**
  * @brief Defines the HDI base class for managing HDI objects.
  */
-#ifdef __LITEOS__
+#if defined(__LITEOS__) || defined(HDI_LITE_BASE)
 class HdiBase : public std::enable_shared_from_this<HdiBase> {
 #else
 class HdiBase : virtual public OHOS::RefBase {
