@@ -133,6 +133,7 @@ template("hdi_small") {
       external_deps = [
         "bounds_checking_function:libsec_shared",
         "hdf_core:libhdi",
+        "hdf_core:libhdi_base",
         "hilog_lite:hilog_shared",
       ]
 
