@@ -300,7 +300,7 @@ root {
 
 ## 场景 5：HDI 服务按需加载
 
-**目标**：系统服务首次访问某 HDI 接口时，通过 `IDeviceManager` 按需加载驱动，获取 `IServiceManager` 查询服务句柄，并在空闲时卸载。
+**目标**：系统服务初次访问某 HDI 接口时，通过 `IDeviceManager` 按需加载驱动，获取 `IServiceManager` 查询服务句柄，并在空闲时卸载。
 
 **涉及 API**：`IDeviceManager::Get/LoadDevice/UnloadDevice`、`IServiceManager::Get/GetService/ListServiceByInterfaceDesc`、`RegisterServiceStatusListener`、`LoadHdiImpl/UnloadHdiImpl`（见 `interfaces/inner_api/hdi/idevmgr_hdi.h`、`interfaces/inner_api/hdi/iservmgr_hdi.h`、`interfaces/inner_api/hdi/hdi_support.h`）。
 
