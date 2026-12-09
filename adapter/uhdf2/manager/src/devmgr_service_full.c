@@ -39,12 +39,14 @@ static void CleanupDiedHostResources(struct DevHostServiceClnt *hostClnt, struct
         } else {
             hostProxy = (struct DevHostServiceProxy *)service->target;
             HDF_LOGI("%{public}s hostId: %{public}u remove old hostService", __func__, hostClnt->hostId);
+            service->target = NULL;
             DevHostServiceProxyRecycle(hostProxy);
         }
     } else {
         hostProxy = (struct DevHostServiceProxy *)service->target;
         HDF_LOGI("%{public}s hostId: %{public}u remove old hostService, and current hostService is null",
             __func__, hostClnt->hostId);
+        service->target = NULL;
         DevHostServiceProxyRecycle(hostProxy);
     }
 
