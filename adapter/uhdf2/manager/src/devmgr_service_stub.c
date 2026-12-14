@@ -94,8 +94,7 @@ static int32_t DevmgrServiceStubDispatchAttachDeviceHost(struct IDevmgrService *
 
     /*
     * Obtain proxy and assign hostService under hostLock to prevent race with
-    * CleanupDiedHostResources. If the host has already been stopped (hostPid < 0),
-    * reject the attach to avoid assigning a proxy that will be immediately recycled
+    * CleanupDiedHostResources.
     */
     OsalMutexLock(&hostClnt->hostLock);
     struct IDevHostService *hostIf = DevHostServiceProxyObtain(hostId, service);
