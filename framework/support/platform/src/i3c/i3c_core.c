@@ -616,7 +616,17 @@ int32_t I3cCntlrRequestIbi(struct I3cCntlr *cntlr, uint16_t addr, I3cIbiFunc fun
         }
         ibi->ibiFunc = func;
         ibi->payload = payload;
-        ibi->data = (uint8_t *)OsalMemCalloc(sizeof(uint8_t) * payload);
+        if (payload > 0) {
+            ibi->data = (uint8_t *)OsalMemCalloc(sizeof(uint8_t) * payload);
+            if (ibi->data == NULL) {
+                HDF_LOGE("I3cCntlrRequestIbi: ibi data is null!");
+                OsalMemFree(ibi);
+                I3cCntlrUnlock(cntlr);
+                return HDF_ERR_MALLOC_FAIL;
+            }
+        } else {
+            ibi->data = NULL;
+        }
         device->ibi = ibi;
         cntlr->ibiSlot[ptr] = device->ibi;
         int32_t ret = cntlr->ops->requestIbi(device);

@@ -28,6 +28,7 @@ static constexpr uint32_t PARA_MULTIPLE = 2;
 static constexpr uint32_t WAIT_TIME = 100;
 static constexpr uint32_t HELP_INFO_PARA_CNT = 2;
 static constexpr uint32_t GET_INFO_FUNC_NUMS = 5;
+static constexpr uint32_t DEV_CNT_MAX = 200000;
 static constexpr int32_t DBG_HDI_PARA_MIN_LEN = 7;
 static constexpr int32_t DBG_HDI_SERVICE_LOAD_IDX = 2;
 static constexpr int32_t QUERY_INFO_PARA_CNT = 3;
@@ -217,6 +218,10 @@ static int32_t PrintOneHostInfoKernel(struct HdfSBuf *data, uint32_t &devNodeCnt
     uint32_t devCnt;
     if (!HdfSbufReadUint32(data, &devCnt)) {
         cout << "PrintOneHostInfoKernel HdfSbufReadUint32 devCnt failed" << endl;
+        return HDF_FAILURE;
+    }
+    if (devCnt > DEV_CNT_MAX) {
+        cout << "PrintOneHostInfoKernel devCnt is over" << endl;
         return HDF_FAILURE;
     }
 

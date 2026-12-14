@@ -186,7 +186,7 @@ int32_t HdfDump(int32_t fd, const std::vector<std::u16string> &args)
 
     // Convert vector to sbuf structure
     for (uint32_t i = 0; i < argv; i++) {
-        HDF_LOGI("%{public}s para:%{public}s", __func__, OHOS::Str16ToStr8(args.at(i)).data());
+        HDF_LOGI("%{public}s para:%{private}s", __func__, OHOS::Str16ToStr8(args.at(i)).data());
         if (!HdfSbufWriteString(data, OHOS::Str16ToStr8(args.at(i)).data())) {
             goto FINISHED;
         }
@@ -196,7 +196,7 @@ int32_t HdfDump(int32_t fd, const std::vector<std::u16string> &args)
 
     value = HdfSbufReadString(reply);
     while (value != nullptr) {
-        HDF_LOGI("%{public}s reply:%{public}s", __func__, value);
+        HDF_LOGI("%{public}s reply:%{private}s", __func__, value);
         result.append(value);
         value = HdfSbufReadString(reply);
     }

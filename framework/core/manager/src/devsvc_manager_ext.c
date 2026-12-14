@@ -189,6 +189,9 @@ struct HdfObject *DevSvcManagerExtCreate(void)
     static struct DevSvcManagerExt *instance;
     if (OsalAtomicRead(&g_extCreateOnce) == 0) {
         instance = OsalMemCalloc(sizeof(struct DevSvcManagerExt));
+        if (instance == NULL) {
+            return (struct HdfObject *)instance;
+        }
         if (!DevSvcManagerExtConstruct(instance)) {
             OsalMemFree(instance);
             instance = NULL;

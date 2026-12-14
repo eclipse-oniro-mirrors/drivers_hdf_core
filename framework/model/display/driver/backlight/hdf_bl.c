@@ -371,8 +371,8 @@ static int32_t HdfGetBlDevList(struct HdfDeviceObject *device,
             HDF_LOGE("%s: Memory out of bounds", __func__);
             break;
         }
-        // strlen("%d : \n") = 6
-        ret = snprintf_s(tmp, MAX_DEST_STRING_LEN, strlen(devName) + 6, "%d : %s\n", i, devName);
+        // strlen("%d : \n") = 6, count bounded by dest size to avoid overflow
+        ret = snprintf_s(tmp, MAX_DEST_STRING_LEN, MAX_DEST_STRING_LEN - 1, "%d : %s\n", i, devName);
         if (ret < 0) {
             HDF_LOGE("%s: snprintf_s fail", __func__);
             return HDF_FAILURE;

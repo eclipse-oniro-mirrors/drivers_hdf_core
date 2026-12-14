@@ -721,6 +721,9 @@ struct HdfObject *DevSvcManagerStubCreate(void)
 
     instance = OsalMemCalloc(sizeof(struct DevSvcManagerStub));
 // LCOV_EXCL_START
+    if (instance == NULL) {
+        return NULL;
+    }
     if (!DevSvcManagerStubConstruct(instance)) {
         OsalMemFree(instance);
         instance = NULL;

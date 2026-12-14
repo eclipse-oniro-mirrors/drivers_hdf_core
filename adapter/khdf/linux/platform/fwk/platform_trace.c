@@ -32,7 +32,7 @@ void PlatformTraceAddMsg(const char *module, const char *moduleFun, const char *
     va_list argList;
     char messages[PLATFORM_TRACE_MSG_MAX_LEN + 1] = {'\0'};
     if ((module == NULL) || (moduleFun == NULL)) {
-        HDF_LOGE("PlatformTraceAddMsg: params illegal!", module, moduleFun);
+        HDF_LOGE("PlatformTraceAddMsg: params illegal! module: %{public}s, func: %{public}s", module, moduleFun);
         return;
     }
 

@@ -679,7 +679,7 @@ NetBuf *Pbuf2NetBuf(const NetDevice *netdev, struct pbuf *lwipBuf)
         }
 
         if (NetBufGetRoom(nb, E_TAIL_BUF) < tmp->len) {
-            HDF_LOGE("%s fail, tailroom[%d], len[%d], idx[%d]",
+            HDF_LOGE("%s fail, tailroom[%u], len[%u], idx[%u]",
                 __func__, NetBufGetRoom(nb, E_TAIL_BUF), tmp->len, index);
             NetBufFree(nb);
             return NULL;
