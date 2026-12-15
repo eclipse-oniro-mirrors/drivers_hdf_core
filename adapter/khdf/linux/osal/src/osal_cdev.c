@@ -19,6 +19,7 @@
 #include <linux/device.h>
 #include <linux/fs.h>
 #include <linux/mutex.h>
+#include <linux/module.h>
 #include <linux/version.h>
 #include "osal_cdev.h"
 #include "hdf_core_log.h"
@@ -37,10 +38,18 @@ static DEFINE_IDA(hdf_vnode_ids);
 struct OsalCdev {
     struct device dev;
     struct cdev cdev;
-    struct file_operations fops;
     const struct OsalCdevOps* opsImpl;
+    const struct file_operations *fops;
     void* priv;
+    void (*privRelease)(struct OsalCdev *cdev);
+    bool registered;
 };
+
+#define OSAL_CDEV_FOPS_COUNT 8
+#define OSAL_CDEV_SEEK_FLAG 1U
+#define OSAL_CDEV_READ_FLAG 2U
+#define OSAL_CDEV_WRITE_FLAG 4U
+static const struct file_operations g_hdfFileOps[OSAL_CDEV_FOPS_COUNT];
 
 static const char* StringRfindChar(const char* str, char chr)
 {
@@ -113,7 +122,12 @@ static int HdfClassInit(void)
 
 static void HdfVnodeDevRelease(struct device* dev)
 {
-    (void)dev;
+    struct OsalCdev *cdev = container_of(dev, struct OsalCdev, dev);
+
+    if (cdev->privRelease != NULL) {
+        cdev->privRelease(cdev);
+    }
+    OsalMemFree(cdev);
 }
 
 static int RegisterDev(struct OsalCdev* cdev, const char* devName)
@@ -132,30 +146,26 @@ static int RegisterDev(struct OsalCdev* cdev, const char* devName)
         return HDF_DEV_ERR_NO_DEVICE;
     }
 
-    dev_set_name(&cdev->dev, "%s", devName);
+    ret = dev_set_name(&cdev->dev, "%s", devName);
+    if (ret != 0) {
+        ida_simple_remove(&hdf_vnode_ids, (unsigned int)devMinor);
+        return ret;
+    }
     cdev->dev.devt = MKDEV(MAJOR(g_hdfDevt), devMinor);
     cdev->dev.class = &g_hdfClass;
     cdev->dev.parent = NULL;
-    cdev->dev.release = HdfVnodeDevRelease;
-    device_initialize(&cdev->dev);
 
-    cdev_init(&cdev->cdev, &cdev->fops);
+    cdev_init(&cdev->cdev, cdev->fops);
+    cdev->cdev.owner = THIS_MODULE;
 
-    ret = cdev_add(&cdev->cdev, cdev->dev.devt, 1);
+    ret = cdev_device_add(&cdev->cdev, &cdev->dev);
     if (ret) {
         ida_simple_remove(&hdf_vnode_ids, devMinor);
         HDF_LOGE("failed to add hdf cdev(%s)\n", devName);
         return ret;
     }
 
-    ret = device_add(&cdev->dev);
-    if (ret) {
-        HDF_LOGE("device(%s) add failed\n", devName);
-        cdev_del(&cdev->cdev);
-        ida_simple_remove(&hdf_vnode_ids, devMinor);
-        return ret;
-    }
-
+    cdev->registered = true;
     HDF_LOGI("add cdev %s success\n", devName);
     return 0;
 }
@@ -163,70 +173,108 @@ static int RegisterDev(struct OsalCdev* cdev, const char* devName)
 static loff_t OsalCdevSeek(struct file* filep, loff_t offset, int whence)
 {
     struct OsalCdev* dev = container_of(filep->f_inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->seek(filep, offset, whence);
+    return dev->opsImpl->seek != NULL ? dev->opsImpl->seek(filep, offset, whence) :
+        -ESPIPE;
 }
 
 static ssize_t OsalCdevRead(struct file* filep, char __user* buf, size_t buflen, loff_t* offset)
 {
     struct OsalCdev* dev = container_of(filep->f_inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->read(filep, buf, buflen, offset);
+    return dev->opsImpl->read != NULL ? dev->opsImpl->read(filep, buf, buflen, offset) : -EINVAL;
 }
 
 static ssize_t OsalCdevWrite(struct file* filep, const char __user* buf, size_t buflen, loff_t* offset)
 {
     struct OsalCdev* dev = container_of(filep->f_inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->write(filep, buf, buflen, offset);
+    return dev->opsImpl->write != NULL ? dev->opsImpl->write(filep, buf, buflen, offset) : -EINVAL;
 }
 
 static unsigned int OsalCdevPoll(struct file* filep, struct poll_table_struct* pollTable)
 {
     struct OsalCdev* dev = container_of(filep->f_inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->poll(filep, pollTable);
+    return dev->opsImpl->poll != NULL ? dev->opsImpl->poll(filep, pollTable) : DEFAULT_POLLMASK;
 }
 
 static long OsalCdevIoctl(struct file* filep, unsigned int cmd, unsigned long arg)
 {
     struct OsalCdev* dev = container_of(filep->f_inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->ioctl(filep, cmd, arg);
+    return dev->opsImpl->ioctl != NULL ? dev->opsImpl->ioctl(filep, cmd, arg) : -ENOTTY;
 }
 
 static int OsalCdevOpen(struct inode* inode, struct file* filep)
 {
     struct OsalCdev* dev = container_of(inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->open(dev, filep);
+    return dev->opsImpl->open != NULL ? dev->opsImpl->open(dev, filep) : 0;
 }
 
 static int OsalCdevRelease(struct inode* inode, struct file* filep)
 {
     struct OsalCdev* dev = container_of(inode->i_cdev, struct OsalCdev, cdev);
-    return dev->opsImpl->release(dev, filep);
+    return dev->opsImpl->release != NULL ? dev->opsImpl->release(dev, filep) : 0;
 }
 
-static void AssignFileOps(struct file_operations* fops, const struct OsalCdevOps* src)
-{
-    fops->llseek = src->seek != NULL ? OsalCdevSeek : NULL;
-    fops->read = src->read != NULL ? OsalCdevRead : NULL;
-    fops->write = src->write != NULL ? OsalCdevWrite : NULL;
-    fops->poll = src->poll != NULL ? OsalCdevPoll : NULL;
-    fops->unlocked_ioctl = src->ioctl != NULL ? OsalCdevIoctl : NULL;
-    fops->open = src->open != NULL ? OsalCdevOpen : NULL;
-    fops->release = src->release != NULL ? OsalCdevRelease : NULL;
 #ifdef CONFIG_COMPAT
-    fops->compat_ioctl = src->ioctl != NULL ? OsalCdevIoctl : NULL;
+#define OSAL_CDEV_COMPAT_OP .compat_ioctl = OsalCdevIoctl,
+#else
+#define OSAL_CDEV_COMPAT_OP
 #endif
+
+#define OSAL_CDEV_FILE_OPS(seekOp, readOp, writeOp) { \
+    .owner = THIS_MODULE, \
+    .llseek = (seekOp), \
+    .read = (readOp), \
+    .write = (writeOp), \
+    .poll = OsalCdevPoll, \
+    .unlocked_ioctl = OsalCdevIoctl, \
+    .open = OsalCdevOpen, \
+    .release = OsalCdevRelease, \
+    OSAL_CDEV_COMPAT_OP \
 }
+
+/* Preserve VFS seek/read/write capability flags without per-device f_op storage. */
+static const struct file_operations g_hdfFileOps[OSAL_CDEV_FOPS_COUNT] = {
+    OSAL_CDEV_FILE_OPS(NULL, NULL, NULL),
+    OSAL_CDEV_FILE_OPS(OsalCdevSeek, NULL, NULL),
+    OSAL_CDEV_FILE_OPS(NULL, OsalCdevRead, NULL),
+    OSAL_CDEV_FILE_OPS(OsalCdevSeek, OsalCdevRead, NULL),
+    OSAL_CDEV_FILE_OPS(NULL, NULL, OsalCdevWrite),
+    OSAL_CDEV_FILE_OPS(OsalCdevSeek, NULL, OsalCdevWrite),
+    OSAL_CDEV_FILE_OPS(NULL, OsalCdevRead, OsalCdevWrite),
+    OSAL_CDEV_FILE_OPS(OsalCdevSeek, OsalCdevRead, OsalCdevWrite),
+};
+
+#undef OSAL_CDEV_FILE_OPS
+#undef OSAL_CDEV_COMPAT_OP
 
 struct OsalCdev* OsalAllocCdev(const struct OsalCdevOps* fops)
 {
-    struct OsalCdev* cdev = OsalMemCalloc(sizeof(struct OsalCdev));
+    unsigned int opsIndex;
+    struct OsalCdev* cdev = NULL;
+
+    if (fops == NULL) {
+        return NULL;
+    }
+    cdev = OsalMemCalloc(sizeof(struct OsalCdev));
     if (cdev == NULL) {
         return NULL;
     }
 
-    AssignFileOps(&cdev->fops, fops);
+    opsIndex = (fops->seek != NULL ? OSAL_CDEV_SEEK_FLAG : 0U) |
+        (fops->read != NULL ? OSAL_CDEV_READ_FLAG : 0U) |
+        (fops->write != NULL ? OSAL_CDEV_WRITE_FLAG : 0U);
+    cdev->fops = &g_hdfFileOps[opsIndex];
     cdev->opsImpl = fops;
+    device_initialize(&cdev->dev);
+    cdev->dev.release = HdfVnodeDevRelease;
 
     return cdev;
+}
+
+void OsalSetCdevPrivRelease(struct OsalCdev *cdev, void (*release)(struct OsalCdev *cdev))
+{
+    if (cdev != NULL) {
+        cdev->privRelease = release;
+    }
 }
 
 int OsalRegisterCdev(struct OsalCdev* cdev, const char* name, unsigned int mode, void* priv)
@@ -238,29 +286,27 @@ int OsalRegisterCdev(struct OsalCdev* cdev, const char* name, unsigned int mode,
         return HDF_ERR_INVALID_PARAM;
     }
 
+    cdev->priv = priv;
     lastSlash = StringRfindChar(name, '/');
     ret = RegisterDev(cdev, (lastSlash == NULL) ? name : (lastSlash + 1));
-    if (ret == HDF_SUCCESS) {
-        cdev->priv = priv;
-    }
 
     return ret;
 }
 
 void OsalUnregisterCdev(struct OsalCdev* cdev)
 {
-    if (cdev == NULL) {
+    if (cdev == NULL || !cdev->registered) {
         return;
     }
-    device_del(&cdev->dev);
-    cdev_del(&cdev->cdev);
+    cdev->registered = false;
+    cdev_device_del(&cdev->cdev, &cdev->dev);
     ida_simple_remove(&hdf_vnode_ids, MINOR(cdev->dev.devt));
 }
 
 void OsalFreeCdev(struct OsalCdev* cdev)
 {
     if (cdev != NULL) {
-        OsalMemFree(cdev);
+        put_device(&cdev->dev);
     }
 }
 

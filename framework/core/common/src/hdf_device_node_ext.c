@@ -14,6 +14,9 @@
 #include "hdf_core_log.h"
 #include "hdf_sbuf.h"
 #include "osal_mem.h"
+#if defined(__KERNEL__) && defined(__linux__)
+#include "hdf_vnode_adapter.h"
+#endif
 
 #define HDF_LOG_TAG devnode_ext
 
@@ -70,6 +73,9 @@ static int DeviceNodeExtPublishService(struct HdfDeviceNode *devNode)
         if (devNodeExt->ioService != NULL) {
             devNodeExt->ioService->target = (struct HdfObject *)(deviceObject);
             devNodeExt->ioService->dispatcher = &dispatcher;
+#if defined(__KERNEL__) && defined(__linux__)
+            HdfIoServiceAdapterActivate(devNodeExt->ioService);
+#endif
         } else {
             HDF_LOGE("device remote service publish failed");
             return HDF_DEV_ERR_NO_DEVICE_SERVICE;
@@ -116,6 +122,11 @@ static void DeviceNodeExtConstruct(struct DeviceNodeExt *inst)
 
 static void DeviceNodeExtDestruct(struct DeviceNodeExt *devnode)
 {
+#if defined(__KERNEL__) && defined(__linux__)
+    if (devnode->super.devStatus == DEVNODE_LAUNCHED) {
+        devnode->super.super.UnlaunchNode(&devnode->super);
+    }
+#endif
     if (DeviceNodeExtRemoveService(&devnode->super) != HDF_SUCCESS) {
         HDF_LOGE("failed to remove service");
     }

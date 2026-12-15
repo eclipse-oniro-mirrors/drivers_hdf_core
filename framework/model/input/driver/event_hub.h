@@ -19,13 +19,6 @@
 #define input_sync          ReportSync
 #define input_mt_sync       ReportMtSync
 
-typedef struct {
-    uint32_t type;
-    uint32_t code;
-    int32_t value;
-    uint64_t time;
-} EventPackage;
-
 void PushOnePackage(InputDevice *inputDev, uint32_t type, uint32_t code, int32_t value);
 void EventQueueWorkEntry(void *arg);
 
