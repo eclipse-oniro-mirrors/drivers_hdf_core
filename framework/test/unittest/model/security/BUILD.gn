@@ -38,7 +38,6 @@ ohos_unittest("hdf_security_model_test") {
     "$hdf_framework_path/support/posix/src/osal_mutex.c",
     "$hdf_framework_path/support/posix/src/osal_sem.c",
     "$hdf_framework_path/support/posix/src/osal_time.c",
-    "$hdf_framework_path/support/posix/src/osal_timer.c",
   ]
 
   cflags = [

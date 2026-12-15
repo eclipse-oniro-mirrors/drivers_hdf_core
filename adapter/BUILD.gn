@@ -73,6 +73,7 @@ if (defined(ohos_lite)) {
   }
   group("uhdf_test_entry") {
     testonly = true
+    hdf_framework_path = "./../framework"
     deps = [
       "$hdf_adapter_path/build/test_common:libhdf_test_common",
       "$hdf_adapter_path/uhdf2/hdi/test:unittest",
@@ -80,6 +81,7 @@ if (defined(ohos_lite)) {
       "$hdf_adapter_path/uhdf2/osal/test:unittest",
       "$hdf_adapter_path/uhdf2/shared/test:unittest",
       "$hdf_adapter_path/uhdf2/test:hdf_test_uhdf",
+      "$hdf_framework_path/test/unittest/model/security:hdf_security_model_test",
     ]
   }
 }
