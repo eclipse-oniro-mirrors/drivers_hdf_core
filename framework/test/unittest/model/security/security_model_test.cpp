@@ -78,7 +78,7 @@ HWTEST_F(SecurityModelTest, SecurityIpcInputValidation001, TestSize.Level1)
         HDF_LOGE("invalid data size: %{public}u", dataSize);
     } else {
         /* Would be vulnerable if we did this without the check above */
-        uint32_t cmd = *((uint32_t *)data);
+        uint32_t cmd = *static_cast<const uint32_t *>(data);
         EXPECT_NE(cmd, 0);
     }
 
@@ -106,7 +106,7 @@ HWTEST_F(SecurityModelTest, SecurityIpcInputValidation002, TestSize.Level1)
 
     EXPECT_GE(dataSize, sizeof(uint32_t));
     if (dataSize >= sizeof(uint32_t)) {
-        uint32_t cmd = *((uint32_t *)data);
+        uint32_t cmd = *static_cast<const uint32_t *>(data);
         EXPECT_EQ(cmd, testData);
     }
 
@@ -212,7 +212,7 @@ HWTEST_F(SecurityModelTest, SecurityNullPointerSafety002, TestSize.Level1)
     ASSERT_NE(ptr, nullptr);
 
     /* Simulate usage */
-    memset(ptr, 0, 1024);
+    (void)memset_s(ptr, 1024, 0, 1024);
 
     OsalMemFree(ptr);
     ptr = nullptr;
@@ -232,15 +232,15 @@ HWTEST_F(SecurityModelTest, SecurityNullPointerSafety002, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityBufferBounds001, TestSize.Level1)
 {
-    const uint32_t MAX_INTERFACES = 32;
-    uint8_t buffer[MAX_INTERFACES] = {0};
+    const uint32_t maxInterfaces = 32;
+    uint8_t buffer[maxInterfaces] = {0};
 
     /* Correct pattern: check both lower and upper bounds */
     int32_t length = 16; /* valid */
     EXPECT_GT(length, 0);
-    EXPECT_LE(static_cast<uint32_t>(length), MAX_INTERFACES);
+    EXPECT_LE(static_cast<uint32_t>(length), maxInterfaces);
 
-    if (length > 0 && static_cast<uint32_t>(length) <= MAX_INTERFACES) {
+    if (length > 0 && static_cast<uint32_t>(length) <= maxInterfaces) {
         for (int i = 0; i < length; i++) {
             buffer[i] = static_cast<uint8_t>(i);
         }
@@ -251,8 +251,8 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds001, TestSize.Level1)
 
     /* Negative case: too large */
     length = 64;
-    EXPECT_GT(static_cast<uint32_t>(length), MAX_INTERFACES);
-    if (length > 0 && static_cast<uint32_t>(length) <= MAX_INTERFACES) {
+    EXPECT_GT(static_cast<uint32_t>(length), maxInterfaces);
+    if (length > 0 && static_cast<uint32_t>(length) <= maxInterfaces) {
         FAIL() << "Should reject oversized length";
     } else {
         SUCCEED();
@@ -268,7 +268,7 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds001, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityBufferBounds002, TestSize.Level1)
 {
-    const uint32_t DSI_CMD_HEAD = 3; /* header = type + cmd + dataLen */
+    const uint32_t dsiCmdHead = 3; /* header = type + cmd + dataLen */
     uint8_t validData[] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
     uint32_t validLen = sizeof(validData);
 
@@ -278,13 +278,13 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds002, TestSize.Level1)
     uint32_t len = validLen;
 
     while (len > 0) {
-        if (len < DSI_CMD_HEAD) {
+        if (len < dsiCmdHead) {
             HDF_LOGE("truncated DSI data, remaining %{public}u bytes", len);
             break;
         }
         uint8_t dlen = array[2]; /* DATA_LEN index */
-        array += DSI_CMD_HEAD + dlen;
-        len -= (dlen + DSI_CMD_HEAD);
+        array += dsiCmdHead + dlen;
+        len -= (dlen + dsiCmdHead);
         cnt++;
     }
     EXPECT_GT(cnt, 0);
@@ -296,12 +296,12 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds002, TestSize.Level1)
     cnt = 0;
 
     while (len > 0) {
-        if (len < DSI_CMD_HEAD) {
+        if (len < dsiCmdHead) {
             break; /* Correctly rejects truncated data */
         }
         uint8_t dlen = array[2];
-        array += DSI_CMD_HEAD + dlen;
-        len -= (dlen + DSI_CMD_HEAD);
+        array += dsiCmdHead + dlen;
+        len -= (dlen + dsiCmdHead);
         cnt++;
     }
     EXPECT_EQ(cnt, 0);
@@ -505,24 +505,24 @@ HWTEST_F(SecurityModelTest, SecurityEapolBuffer002, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityEsdBounds001, TestSize.Level1)
 {
-    const uint32_t PANEL_NUM = 2;
+    const uint32_t panelNum = 2;
     struct TestPanelEsd {
         bool support;
         int state;
     };
-    TestPanelEsd panelEsd[PANEL_NUM] = {{true, 0}, {false, 0}};
+    TestPanelEsd panelEsd[panelNum] = {{true, 0}, {false, 0}};
 
     /* Correct pattern: check devId < panelNum before array access */
     uint32_t devId = 0;
-    EXPECT_LT(devId, PANEL_NUM);
-    if (devId < PANEL_NUM) {
+    EXPECT_LT(devId, panelNum);
+    if (devId < panelNum) {
         EXPECT_TRUE(panelEsd[devId].support);
     }
 
-    /* Negative case: devId >= PANEL_NUM */
+    /* Negative case: devId >= panelNum */
     devId = 5;
-    EXPECT_GE(devId, PANEL_NUM);
-    if (devId < PANEL_NUM) {
+    EXPECT_GE(devId, panelNum);
+    if (devId < panelNum) {
         FAIL() << "Should not access out-of-bounds index";
     } else {
         SUCCEED();
