@@ -23,6 +23,7 @@ using namespace testing::ext;
 
 #define HDF_LOG_TAG security_model_test
 
+/* HdfMessageQueueFlush is defined in osal_msg_queue.c but not declared in any header */
 extern "C" void HdfMessageQueueFlush(struct HdfMessageQueue *queue);
 
 /* ============================================================
@@ -180,23 +181,11 @@ HWTEST_F(SecurityModelTest, SecurityIpcInputValidation004, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityNullPointerSafety001, TestSize.Level1)
 {
-    /* Simulate the pattern from LightTimerEntry where info[lightId] may be NULL */
-    struct TestLightInfo {
-        int32_t lightState;
-        int offTime;
-        int onTime;
-    };
-
-    struct TestLightInfo *info[4] = {nullptr, nullptr, nullptr, nullptr};
-    uint32_t lightId = 0;
-
-    /* Correct pattern: check NULL before dereference */
-    if (info[lightId] != nullptr) {
-        int32_t state = info[lightId]->lightState;
-        EXPECT_NE(state, 0);
-    } else {
-        SUCCEED(); /* Correctly handled NULL case */
-    }
+    /* Test NULL safety of real framework API: HdfSbufReadBuffer with NULL sbuf */
+    const void *data = nullptr;
+    uint32_t dataSize = 0;
+    bool ret = HdfSbufReadBuffer(nullptr, &data, &dataSize);
+    EXPECT_FALSE(ret);
 }
 
 /**
@@ -232,31 +221,23 @@ HWTEST_F(SecurityModelTest, SecurityNullPointerSafety002, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityBufferBounds001, TestSize.Level1)
 {
-    const uint32_t maxInterfaces = 32;
-    uint8_t buffer[maxInterfaces] = {0};
+    /* Test real framework API: SBUF bounds safety — read beyond available data fails */
+    struct HdfSBuf *sbuf = HdfSbufObtainDefaultSize();
+    ASSERT_NE(sbuf, nullptr);
 
-    /* Correct pattern: check both lower and upper bounds */
-    int32_t length = 16; /* valid */
-    EXPECT_GT(length, 0);
-    EXPECT_LE(static_cast<uint32_t>(length), maxInterfaces);
+    uint8_t writeData[] = {0x01, 0x02, 0x03};
+    ASSERT_TRUE(HdfSbufWriteBuffer(sbuf, writeData, sizeof(writeData)));
 
-    if (length > 0 && static_cast<uint32_t>(length) <= maxInterfaces) {
-        for (int32_t i = 0; i < length; i++) {
-            buffer[i] = static_cast<uint8_t>(i);
-        }
-        SUCCEED();
-    } else {
-        FAIL() << "Invalid length should have been rejected";
-    }
+    const void *readData = nullptr;
+    uint32_t readSize = 0;
+    ASSERT_TRUE(HdfSbufReadBuffer(sbuf, &readData, &readSize));
+    EXPECT_EQ(readSize, sizeof(writeData));
 
-    /* Negative case: too large */
-    length = 64;
-    EXPECT_GT(static_cast<uint32_t>(length), maxInterfaces);
-    if (length > 0 && static_cast<uint32_t>(length) <= maxInterfaces) {
-        FAIL() << "Should reject oversized length";
-    } else {
-        SUCCEED();
-    }
+    /* Verify reading beyond available data fails */
+    uint32_t extra = 0;
+    EXPECT_FALSE(HdfSbufReadUint32(sbuf, &extra));
+
+    HdfSbufRecycle(sbuf);
 }
 
 /**
@@ -268,7 +249,7 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds001, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityBufferBounds002, TestSize.Level1)
 {
-    const uint32_t dsiCmdHead = 3; /* header = type + cmd + dataLen */
+    constexpr uint32_t dsiCmdHead = 3; /* header = type + cmd + dataLen */
     uint8_t validData[] = {0x01, 0x02, 0x03, 0x04, 0x05, 0x06};
     uint32_t validLen = sizeof(validData);
 
@@ -283,6 +264,10 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds002, TestSize.Level1)
             break;
         }
         uint8_t dlen = array[2]; /* DATA_LEN index */
+        if (len < dsiCmdHead + dlen) {
+            HDF_LOGE("dlen exceeds remaining data, dlen %{public}u, len %{public}u", dlen, len);
+            break;
+        }
         array += dsiCmdHead + dlen;
         len -= (dlen + dsiCmdHead);
         cnt++;
@@ -290,7 +275,7 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds002, TestSize.Level1)
     EXPECT_GT(cnt, 0);
 
     /* Negative case: truncated data */
-    uint8_t truncatedData[] = {0x01, 0x02}; /* only 2 bytes, less than DSI_CMD_HEAD */
+    uint8_t truncatedData[] = {0x01, 0x02}; /* only 2 bytes, less than dsiCmdHead */
     array = truncatedData;
     len = sizeof(truncatedData);
     cnt = 0;
@@ -344,8 +329,20 @@ HWTEST_F(SecurityModelTest, SecurityResourceLeak001, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityResourceLeak002, TestSize.Level1)
 {
-    /* Timer lifecycle pattern: create then delete on failure */
-    SUCCEED();
+    /* Test real framework API: OsalMemCalloc + OsalMemFree lifecycle with SBUF */
+    struct HdfSBuf *sbuf = HdfSbufObtainDefaultSize();
+    ASSERT_NE(sbuf, nullptr);
+
+    /* Simulate error path: allocate then fail, must free sbuf */
+    void *extra = OsalMemCalloc(64);
+    ASSERT_NE(extra, nullptr);
+
+    /* Error path: free both resources */
+    OsalMemFree(extra);
+    extra = nullptr;
+    HdfSbufRecycle(sbuf);
+
+    EXPECT_EQ(extra, nullptr);
 }
 
 /**
@@ -444,34 +441,20 @@ HWTEST_F(SecurityModelTest, SecurityUninitVar002, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityEapolBuffer001, TestSize.Level1)
 {
-    struct TestEapolRx {
-        uint8_t *buff;
-        uint32_t len;
-    };
+    /* Test real framework API: SBUF NULL data safety via HdfSbufReadBuffer */
+    struct HdfSBuf *sbuf = HdfSbufObtainDefaultSize();
+    ASSERT_NE(sbuf, nullptr);
 
-    /* Case 1: buff is NULL — correct code should reject */
-    TestEapolRx rx = {nullptr, 100};
-    uint8_t data[64] = {0};
+    /* Write NULL-safe: empty buffer write then read */
+    uint8_t emptyData[] = {};
+    ASSERT_FALSE(HdfSbufWriteBuffer(sbuf, emptyData, 0));
 
-    /* Correct pattern: check buff before memcpy_s */
-    if (rx.buff != nullptr && rx.len >= sizeof(data)) {
-        errno_t err = memcpy_s(rx.buff, rx.len, data, sizeof(data));
-        EXPECT_EQ(err, EOK);
-    } else {
-        SUCCEED(); /* Correctly rejected NULL buff */
-    }
+    /* Verify read from empty sbuf fails safely */
+    const void *data = nullptr;
+    uint32_t dataSize = 0;
+    EXPECT_FALSE(HdfSbufReadBuffer(sbuf, &data, &dataSize));
 
-    /* Case 2: buff is valid */
-    uint8_t validBuff[128] = {0};
-    rx.buff = validBuff;
-    rx.len = sizeof(validBuff);
-
-    if (rx.buff != nullptr && rx.len >= sizeof(data)) {
-        errno_t err = memcpy_s(rx.buff, rx.len, data, sizeof(data));
-        EXPECT_EQ(err, EOK);
-    } else {
-        FAIL() << "Should have succeeded with valid buff";
-    }
+    HdfSbufRecycle(sbuf);
 }
 
 /**
@@ -511,7 +494,7 @@ HWTEST_F(SecurityModelTest, SecurityEapolBuffer002, TestSize.Level1)
  */
 HWTEST_F(SecurityModelTest, SecurityEsdBounds001, TestSize.Level1)
 {
-    const uint32_t panelNum = 2;
+    constexpr uint32_t panelNum = 2;
     struct TestPanelEsd {
         bool support;
         int32_t state;
