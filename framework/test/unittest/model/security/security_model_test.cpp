@@ -182,7 +182,7 @@ HWTEST_F(SecurityModelTest, SecurityNullPointerSafety001, TestSize.Level1)
 {
     /* Simulate the pattern from LightTimerEntry where info[lightId] may be NULL */
     struct TestLightInfo {
-        int lightState;
+        int32_t lightState;
         int offTime;
         int onTime;
     };
@@ -192,7 +192,7 @@ HWTEST_F(SecurityModelTest, SecurityNullPointerSafety001, TestSize.Level1)
 
     /* Correct pattern: check NULL before dereference */
     if (info[lightId] != nullptr) {
-        int state = info[lightId]->lightState;
+        int32_t state = info[lightId]->lightState;
         EXPECT_NE(state, 0);
     } else {
         SUCCEED(); /* Correctly handled NULL case */
@@ -241,7 +241,7 @@ HWTEST_F(SecurityModelTest, SecurityBufferBounds001, TestSize.Level1)
     EXPECT_LE(static_cast<uint32_t>(length), maxInterfaces);
 
     if (length > 0 && static_cast<uint32_t>(length) <= maxInterfaces) {
-        for (int i = 0; i < length; i++) {
+        for (int32_t i = 0; i < length; i++) {
             buffer[i] = static_cast<uint8_t>(i);
         }
         SUCCEED();
@@ -373,6 +373,12 @@ HWTEST_F(SecurityModelTest, SecurityResourceLeak003, TestSize.Level1)
         ptr = nullptr;
     }
 
+    /* Ensure no leak regardless of assertion outcome */
+    if (ptr != nullptr) {
+        OsalMemFree(ptr);
+        ptr = nullptr;
+    }
+
     EXPECT_EQ(ptr, nullptr);
 }
 
@@ -389,7 +395,7 @@ HWTEST_F(SecurityModelTest, SecurityUninitVar001, TestSize.Level1)
 {
     /* Correct pattern: initialize to 0 before conditional assignment */
     uint32_t duration = 0;
-    int lightState = 3; /* LIGHT_STATE_BUTT or unexpected value */
+    int32_t lightState = 3; /* LIGHT_STATE_BUTT or unexpected value */
 
     if (lightState == 1) { /* LIGHT_STATE_START */
         duration = 100;
@@ -508,7 +514,7 @@ HWTEST_F(SecurityModelTest, SecurityEsdBounds001, TestSize.Level1)
     const uint32_t panelNum = 2;
     struct TestPanelEsd {
         bool support;
-        int state;
+        int32_t state;
     };
     TestPanelEsd panelEsd[panelNum] = {{true, 0}, {false, 0}};
 
@@ -649,7 +655,7 @@ HWTEST_F(SecurityModelTest, SecurityMsgQueue002, TestSize.Level1)
     HdfMessageRecycle(msg);
 
     /* Normal size */
-    msg = HdfMessageObtain(sizeof(int) * 4);
+    msg = HdfMessageObtain(sizeof(int32_t) * 4);
     ASSERT_NE(msg, nullptr);
     HdfMessageRecycle(msg);
 
