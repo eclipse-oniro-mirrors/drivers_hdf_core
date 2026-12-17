@@ -228,6 +228,7 @@ HWTEST_F(SecurityModelTest, SecurityMsgObtainRecycle001, TestSize.Level1)
 HWTEST_F(SecurityModelTest, SecurityMsgQueueLifecycle001, TestSize.Level1)
 {
     struct HdfMessageQueue queue;
+    /* OsalMessageQueueInit returns void per osal_msg_queue.h API */
     OsalMessageQueueInit(&queue);
 
     struct HdfMessage *msg = HdfMessageObtain(0);
@@ -237,7 +238,8 @@ HWTEST_F(SecurityModelTest, SecurityMsgQueueLifecycle001, TestSize.Level1)
         return;
     }
 
-    /* Enqueue transfers ownership; on failure must recycle manually */
+    /* HdfMessageQueueEnqueue returns void per osal_msg_queue.h API;
+     * it always succeeds (list insert under lock) and transfers ownership */
     HdfMessageQueueEnqueue(&queue, msg, 0);
 
     /* Destroy flushes and frees all enqueued messages */
