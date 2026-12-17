@@ -12,12 +12,9 @@
 #include "securec.h"
 #include "hdf_sbuf.h"
 #include "hdf_base.h"
-#include "hdf_log.h"
 #include "osal_mem.h"
 #include "osal_message.h"
 #include "osal_msg_queue.h"
-#include "osal_time.h"
-#include "hdf_slist.h"
 
 using namespace testing::ext;
 
@@ -234,7 +231,11 @@ HWTEST_F(SecurityModelTest, SecurityMsgQueueLifecycle001, TestSize.Level1)
     OsalMessageQueueInit(&queue);
 
     struct HdfMessage *msg = HdfMessageObtain(0);
-    ASSERT_NE(msg, nullptr);
+    if (msg == nullptr) {
+        OsalMessageQueueDestroy(&queue);
+        FAIL() << "HdfMessageObtain failed";
+        return;
+    }
 
     /* Enqueue transfers ownership; on failure must recycle manually */
     HdfMessageQueueEnqueue(&queue, msg, 0);
