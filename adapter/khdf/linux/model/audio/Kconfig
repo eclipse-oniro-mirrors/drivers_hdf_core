@@ -43,7 +43,7 @@ config DRIVERS_HDF_AUDIO_RK3566
 config DRIVERS_HDF_AUDIO_ANA_HEADSET
     bool "Audio Headset support"
     default n
-    depends on DRIVERS_HDF_AUDIO_RK3568
+    depends on DRIVERS_HDF_AUDIO_RK3568 || DRIVERS_HDF_AUDIO_UADM
     help
         Audio Headset support:
             support hook interrupt mode.
@@ -64,7 +64,7 @@ config DRIVERS_HDF_AUDIO_ANA_HEADSET_RK3566
         Audio Headset support:
             support hook interrupt mode.
             support hook adc mode.
-	    
+
 config DRIVERS_HDF_AUDIO_CAP_REPORT
     bool "Audio capture event report"
     default n
@@ -100,3 +100,25 @@ config DRM_DW_HDMI_I2S_AUDIO
     help
         Support the I2S Audio interface which is part of the Synopsys
         Designware HDMI block.
+
+config DRIVERS_HDF_AUDIO_UADM
+    bool "Enable HDF UADM Audio driver"
+    default n
+    depends on DRIVERS_HDF
+    help
+        Answer Y to choice HDF UADM Audio driver.
+
+config DRIVERS_HDF_AUDIO_UADM_USB
+    bool "Enable HDF UADM USB Audio driver"
+    default n
+    depends on DRIVERS_HDF_AUDIO_UADM
+    help
+        Answer Y to choice HDF UADM USB Audio driver.
+
+config DRIVERS_HDF_AUDIO_UADM_P7885
+    bool "Enable HDF UADM P7885 (Unisoc uis7885) Audio driver"
+    default n
+    depends on DRIVERS_HDF_AUDIO_UADM
+    depends on ARCH_SPRD
+    help
+        Answer Y to enable HDF UADM P7885 Audio driver (wukong100 board).

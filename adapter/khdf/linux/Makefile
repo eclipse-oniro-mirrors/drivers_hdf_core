@@ -52,6 +52,12 @@ obj-$(CONFIG_DRIVERS_HDF_STORAGE) += model/storage/
 obj-$(CONFIG_DRIVERS_HDF_BT) += model/network/bluetooth/
 obj-$(CONFIG_DRIVERS_HDF_LIGHT) += model/misc/light/
 obj-$(CONFIG_DRIVERS_HDF_VIBRATOR) += model/misc/vibrator/
-obj-$(CONFIG_DRIVERS_HDF_AUDIO) += model/audio/
+ifneq ($(filter y,$(CONFIG_DRIVERS_HDF_AUDIO) $(CONFIG_DRIVERS_HDF_AUDIO_UADM) \
+    $(CONFIG_DRIVERS_HDF_AUDIO_ANA_HEADSET)),)
+obj-y += model/audio/
+else ifneq ($(filter m,$(CONFIG_DRIVERS_HDF_AUDIO) $(CONFIG_DRIVERS_HDF_AUDIO_UADM) \
+    $(CONFIG_DRIVERS_HDF_AUDIO_ANA_HEADSET)),)
+obj-m += model/audio/
+endif
 obj-$(CONFIG_DRIVERS_HDF_DSOFTBUS) += model/misc/dsoftbus/
 obj-$(CONFIG_DRIVERS_HDF_NETWORK) += network/
