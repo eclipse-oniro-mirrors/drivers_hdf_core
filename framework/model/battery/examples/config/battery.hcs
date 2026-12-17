@@ -1,0 +1,95 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Synthetic cell and virtual devices. No values are qualified for hardware.
+root {
+    battery {
+        match_attr = "example_cell";
+        configVersion = 2;
+        deviceId = 101;
+        gaugeRef = &root.fgu;
+        chargerRef = &root.charger;
+        batteryName = "Simulated single cell";
+        fullCapacityMah = 3000;
+        internalResistanceUohm = 120000;
+        technology = "Li-ion";
+        // Ascending pairs: open circuit voltage in uV, SOC in permille.
+        ocvTable = [3200000, 0, 3600000, 200, 3800000, 500, 4000000, 800, 4200000, 1000];
+
+        samplingPolicy {
+            policy = "adaptive";
+            defaultIntervalMs = 2000;
+            dischargingIntervalMs = 5000;
+            prepareRetryMs = 1000;
+            maxPrepareRetryMs = 30000;
+            errorRetryMs = 500;
+            maxErrorRetryMs = 8000;
+        }
+        estimatorPolicy {
+            estimator = 0; // Gauge supplies SOC.
+            publishEstimate = 0;
+        }
+    }
+
+    fgu {
+        match_attr = "example_gauge";
+        configVersion = 2;
+        deviceId = 102;
+        role = 0;
+        chipName = "VirtualGauge";
+        enableSampling = 1;
+        batteryRef = &root.battery;
+        i2cBus = 1;
+        i2cAddress = 0x62;
+        chipId = 0x51;
+    }
+
+    charger {
+        match_attr = "example_charger";
+        configVersion = 2;
+        deviceId = 103;
+        role = 1;
+        chipName = "VirtualCharger";
+        enableSampling = 1;
+        inputType = "usb";
+        i2cBus = 1;
+        i2cAddress = 0x6b;
+        chipId = 0x52;
+        chargeVoltageUv = 4200000;
+        chargeCurrentUa = 1200000;
+        inputCurrentUa = 1000000;
+        chargePolicy {
+            policy = "standard";
+            mode = 0; // Observe only, no actuator calls.
+            profileVerified = 0;
+            sampleMaxAgeMs = 10000;
+            minVoltageUv = 2700000;
+            prechargeVoltageUv = 3100000;
+            prechargeCurrentUa = 100000;
+            terminationCurrentUa = 100000;
+            rechargeDropUv = 150000;
+            topOffMarginUv = 50000;
+            topOffCurrentUa = 500000;
+            voltageHysteresisUv = 30000;
+            coldDeciC = 0;
+            hotDeciC = 450;
+            temperatureHysteresisDeciC = 20;
+            fullConfirmMs = 2000;
+            topOffHoldMs = 30000;
+            prechargeTimeoutMs = 1800000;
+            chargeTimeoutMs = 21600000;
+        }
+    }
+}

@@ -55,3 +55,4 @@ obj-$(CONFIG_DRIVERS_HDF_VIBRATOR) += model/misc/vibrator/
 obj-$(CONFIG_DRIVERS_HDF_AUDIO) += model/audio/
 obj-$(CONFIG_DRIVERS_HDF_DSOFTBUS) += model/misc/dsoftbus/
 obj-$(CONFIG_DRIVERS_HDF_NETWORK) += network/
+obj-$(CONFIG_DRIVERS_HDF_BATTERY) += model/battery/

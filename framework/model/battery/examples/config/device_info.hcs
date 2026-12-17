@@ -1,0 +1,70 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// These templates make the example self-contained. Products already have
+// their own device_info templates and normally also have a platform host.
+root {
+    device_info {
+        match_attr = "hdf_manager";
+        template host {
+            hostName = "";
+            priority = 100;
+            template device {
+                template deviceNode {
+                    policy = 0;
+                    priority = 100;
+                    preload = 0;
+                    permission = 0600;
+                    moduleName = "";
+                    serviceName = "";
+                    deviceMatchAttr = "";
+                }
+            }
+        }
+        example_host :: host {
+            hostName = "battery_example_host";
+            priority = 50;
+            manager :: device {
+                device0 :: deviceNode {
+                    policy = 2;
+                    priority = 60;
+                    moduleName = "HDF_BATTERY_MANAGER";
+                    serviceName = "hdf_battery";
+                }
+            }
+            gauge :: device {
+                device0 :: deviceNode {
+                    priority = 70;
+                    moduleName = "HDF_EXAMPLE_GAUGE";
+                    deviceMatchAttr = "example_gauge";
+                }
+            }
+            charger :: device {
+                device0 :: deviceNode {
+                    priority = 70;
+                    moduleName = "HDF_EXAMPLE_CHARGER";
+                    deviceMatchAttr = "example_charger";
+                }
+            }
+            management :: device {
+                device0 :: deviceNode {
+                    priority = 80;
+                    moduleName = "HDF_BATTERY_MANAGEMENT";
+                    deviceMatchAttr = "example_cell";
+                }
+            }
+        }
+    }
+}
