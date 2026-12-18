@@ -48,18 +48,26 @@ HWTEST_F(SecurityModelTest, SecuritySbufInsufficientData001, TestSize.Level1)
     struct HdfSBuf *sbuf = HdfSbufObtainDefaultSize();
     ASSERT_NE(sbuf, nullptr);
 
+    /* Write only 1 byte — insufficient for uint32_t dereference */
     uint8_t smallData = 0x42;
     ASSERT_TRUE(HdfSbufWriteUint8(sbuf, smallData));
 
+    /* WriteUint8 and ReadBuffer use different SBUF data types;
+     * use WriteBuffer/ReadBuffer pair for consistent buffer semantics */
+    struct HdfSBuf *sbuf2 = HdfSbufObtainDefaultSize();
+    ASSERT_NE(sbuf2, nullptr);
+    ASSERT_TRUE(HdfSbufWriteBuffer(sbuf2, &smallData, sizeof(uint8_t)));
+
     const void *data = nullptr;
     uint32_t dataSize = 0;
-    ASSERT_TRUE(HdfSbufReadBuffer(sbuf, &data, &dataSize));
+    ASSERT_TRUE(HdfSbufReadBuffer(sbuf2, &data, &dataSize));
 
     /* SBUF preserves the 1-byte write; caller must check dataSize before cast */
     EXPECT_EQ(dataSize, sizeof(uint8_t));
     EXPECT_LT(dataSize, sizeof(uint32_t));
 
     HdfSbufRecycle(sbuf);
+    HdfSbufRecycle(sbuf2);
 }
 
 /**
