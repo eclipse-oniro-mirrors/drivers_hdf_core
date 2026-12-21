@@ -22,9 +22,11 @@ int32_t BatteryAttachService(struct HdfDeviceObject *device);
 void BatteryDetachService(struct HdfDeviceObject *device);
 bool BatteryPublishChanged(void);
 
-/* Optional compatibility observer: only enqueue work; do not call service APIs. */
+/* Called without SERVICE. Concurrent notifications are possible. Only queue
+ * work here and never synchronously unregister from inside the callback. */
 typedef void (*BatteryObserver)(void *context);
 int32_t BatterySetObserver(BatteryObserver observer, void *context);
+/* Waits for in-flight callbacks. Drain queued work before freeing context. */
 void BatteryClearObserver(void *context);
 
 #endif

@@ -13,8 +13,11 @@
  * limitations under the License.
  */
 
-/* The actual peripheral mock driver registers two roles from one HDF instance. */
+/* The host mock driver registers two roles from one HDF instance. */
+#include <pthread.h>
+#include <stdatomic.h>
 #include <string.h>
+#include "host_sync.h"
 #include "battery_config_parser.h"
 #include "hdf_battery_service.h"
 #include "native_test.h"
@@ -260,7 +263,71 @@ static void TestObserverOwnership(void)
     assert(!BatteryPublishChanged());
 }
 
+struct ObserverRace {
+    pthread_barrier_t entered;
+    pthread_barrier_t release;
+    atomic_uint returned;
+};
+
+static void BlockingObserver(void *context)
+{
+    struct ObserverRace *race = context;
+    pthread_barrier_wait(&race->entered);
+    pthread_barrier_wait(&race->release);
+}
+
+static void *PublishThread(void *context)
+{
+    (void)context;
+    assert(BatteryPublishChanged());
+    return NULL;
+}
+
+static void *ClearThread(void *context)
+{
+    struct ObserverRace *race = context;
+    BatteryClearObserver(context);
+    atomic_fetch_add(&race->returned, 1);
+    return NULL;
+}
+
+static void TestObserverDrain(void)
+{
+    struct ObserverRace race;
+    pthread_t publishers[2], clearers[2];
+    unsigned int next = 0;
+    atomic_init(&race.returned, 0);
+    assert(pthread_barrier_init(&race.entered, NULL, 3) == 0);
+    assert(pthread_barrier_init(&race.release, NULL, 3) == 0);
+    assert(BatterySetObserver(BlockingObserver, &race) == HDF_SUCCESS);
+    for (int i = 0; i < 2; ++i) {
+        assert(pthread_create(&publishers[i], NULL, PublishThread, NULL) == 0);
+    }
+    pthread_barrier_wait(&race.entered);
+    /* Both callbacks are in flight. SERVICE is available to other callers. */
+    assert(BatterySetObserver(CountEvent, &next) == HDF_ERR_DEVICE_BUSY);
+    for (int i = 0; i < 2; ++i) {
+        assert(pthread_create(&clearers[i], NULL, ClearThread, &race) == 0);
+    }
+    HostWaitForObserverDrains(2);
+    assert(!BatteryPublishChanged());
+    assert(BatterySetObserver(CountEvent, &next) == HDF_ERR_DEVICE_BUSY);
+    assert(!atomic_load(&race.returned));
+    pthread_barrier_wait(&race.release);
+    for (int i = 0; i < 2; ++i) {
+        assert(pthread_join(publishers[i], NULL) == 0);
+        assert(pthread_join(clearers[i], NULL) == 0);
+    }
+    assert(atomic_load(&race.returned) == 2);
+    assert(pthread_barrier_destroy(&race.entered) == 0);
+    assert(pthread_barrier_destroy(&race.release) == 0);
+    assert(BatterySetObserver(CountEvent, &next) == HDF_SUCCESS);
+    assert(BatteryPublishChanged() && next == 1);
+    BatteryClearObserver(&next);
+}
+
 const struct NativeTest mockTests[] = {
+    {"mock.ObserverDrain", TestObserverDrain},
     {"mock.InvalidHdfObject", TestInvalidHdfObject},
     {"mock.AllocationFailure", TestAllocationFailure},
     {"mock.MissingGauge", TestMissingGauge},

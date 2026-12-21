@@ -16,12 +16,19 @@
 #include "hdf_battery_service.h"
 #include "battery_config_parser.h"
 #include "battery_platform.h"
+#include "hdf_log.h"
 #include "osal_mem.h"
 #include "hdf_battery_management_protocol.h"
 
+#define HDF_LOG_TAG battery_service
+#define BATTERY_PREFIX_LOG_MS 10000U
+
 static struct HdfDeviceObject *g_serviceDevice;
-static BatteryObserver g_serviceObserver;
-static void *g_serviceObserverContext;
+static struct {
+    BatteryObserver callback;
+    void *context;
+    uint32_t draining;
+} g_observer;
 
 struct BatteryDriverService {
     struct IDeviceIoService service;
@@ -29,27 +36,46 @@ struct BatteryDriverService {
     bool samplingConfigured;
 };
 
+static bool BatteryLogPrefixErrorAllowed(void)
+{
+    static uint64_t nextLogMs;
+    uint64_t now = BatteryPlatformNowMs();
+    bool allowed;
+    BatteryPlatformLock(BATTERY_LOCK_SERVICE);
+    allowed = now >= nextLogMs;
+    if (allowed) {
+        nextLogMs = now + BATTERY_PREFIX_LOG_MS;
+    }
+    BatteryPlatformUnlock(BATTERY_LOCK_SERVICE);
+    return allowed;
+}
+
 static int32_t BatteryServiceGetSnapshot(struct HdfSBuf *data, struct HdfSBuf *reply)
 {
     struct BatterySnapshot snapshot = {0};
-    uint32_t version = HDF_BATTERY_VERSION;
+    uint32_t version = 0;
+    uint32_t expected;
+    size_t index;
     size_t requestSize = HdfSbufGetDataSize(data);
     int32_t ret;
-    if (requestSize > sizeof(version) &&
-        (!HdfSbufReadUint32(data, &version) || version != HDF_BATTERY_EXTENDED_SNAPSHOT_VERSION)) {
-        return HDF_ERR_INVALID_PARAM;
-    }
-    if (requestSize > 2 * sizeof(version) &&
-        (!HdfSbufReadUint32(data, &version) || version != HDF_BATTERY_REMAINING_SNAPSHOT_VERSION)) {
-        return HDF_ERR_INVALID_PARAM;
-    }
-    if (requestSize > 3 * sizeof(version) &&
-        (!HdfSbufReadUint32(data, &version) || version != HDF_BATTERY_INPUT_LIMITS_SNAPSHOT_VERSION)) {
-        return HDF_ERR_INVALID_PARAM;
-    }
-    if (requestSize > 4 * sizeof(version) &&
-        (!HdfSbufReadUint32(data, &version) || version != HDF_BATTERY_DEVICE_SNAPSHOT_VERSION)) {
-        return HDF_ERR_INVALID_PARAM;
+    /* A shorter complete prefix selects a legacy reply. Leave any future
+     * suffix unread once all versions known to this server have matched. */
+    for (index = 0; (expected = BatterySnapshotVersionAt(index)) != 0; ++index) {
+        if (index > 0 && requestSize == index * sizeof(version)) {
+            break;
+        }
+        if (!HdfSbufReadUint32(data, &version)) {
+            if (BatteryLogPrefixErrorAllowed()) {
+                HDF_LOGW("Truncated snapshot prefix at version %{public}u", expected);
+            }
+            return HDF_ERR_INVALID_PARAM;
+        }
+        if (version != expected) {
+            if (BatteryLogPrefixErrorAllowed()) {
+                HDF_LOGW("Invalid snapshot prefix: expected %{public}u, got %{public}u", expected, version);
+            }
+            return HDF_ERR_INVALID_PARAM;
+        }
     }
     ret = version == HDF_BATTERY_DEVICE_SNAPSHOT_VERSION ?
         BatteryGetDeviceSnapshot(&snapshot) : BatteryGetSnapshot(&snapshot);
@@ -145,9 +171,13 @@ static int32_t BatteryDispatch(struct HdfDeviceIoClient *client, int cmd,
         return HDF_ERR_NOT_SUPPORT;
     }
     if (data == NULL ||
-        (reply == NULL && cmd != HDF_BATTERY_SET_CHARGE_LIMITS && cmd != HDF_BATTERY_UPDATE_HDI_LIMITS) ||
-        !HdfSbufReadUint32(data, &version) ||
-        version != HDF_BATTERY_VERSION) {
+        (reply == NULL && cmd != HDF_BATTERY_SET_CHARGE_LIMITS && cmd != HDF_BATTERY_UPDATE_HDI_LIMITS)) {
+        return HDF_ERR_INVALID_PARAM;
+    }
+    if (cmd == HDF_BATTERY_GET_SNAPSHOT) {
+        return BatteryServiceGetSnapshot(data, reply);
+    }
+    if (!HdfSbufReadUint32(data, &version) || version != HDF_BATTERY_VERSION) {
         return HDF_ERR_INVALID_PARAM;
     }
 
@@ -158,8 +188,6 @@ static int32_t BatteryDispatch(struct HdfDeviceIoClient *client, int cmd,
             return BatteryServiceSetChargeLimits(data);
         case HDF_BATTERY_UPDATE_HDI_LIMITS:
             return BatteryServiceUpdateHdiLimits(data);
-        case HDF_BATTERY_GET_SNAPSHOT:
-            return BatteryServiceGetSnapshot(data, reply);
         case HDF_BATTERY_GET_CAPACITY_PERCENT:
             return BatteryServiceGetInt32(reply, BatteryGetCapacityPercent);
         case HDF_BATTERY_GET_VOLTAGE_UV:
@@ -296,21 +324,32 @@ void BatteryDetachService(struct HdfDeviceObject *device)
 bool BatteryPublishChanged(void)
 {
     struct HdfSBuf *event = HdfSbufObtainDefaultSize();
+    BatteryObserver observer;
+    void *context;
+    bool hasService;
     bool delivered = false;
     BatteryPlatformLock(BATTERY_LOCK_SERVICE);
-    /* HDF sends an invalidation event; it does not call chip/read callbacks here. */
-    if (event != NULL && g_serviceDevice != NULL && HdfSbufWriteUint32(event, HDF_BATTERY_VERSION)) {
-        delivered = HdfDeviceSendEvent(g_serviceDevice, HDF_BATTERY_EVENT_CHANGED, event) == HDF_SUCCESS;
+    observer = g_observer.callback;
+    context = g_observer.context;
+    if (observer != NULL) {
+        BatteryPlatformObserverEnter();
     }
-    if (g_serviceObserver != NULL) {
-        g_serviceObserver(g_serviceObserverContext);
-        delivered = delivered || g_serviceDevice == NULL;
+    hasService = g_serviceDevice != NULL;
+    /* HDF sends an invalidation event; it does not call chip/read callbacks here. */
+    if (event != NULL && hasService && HdfSbufWriteUint32(event, HDF_BATTERY_VERSION)) {
+        delivered = HdfDeviceSendEvent(g_serviceDevice, HDF_BATTERY_EVENT_CHANGED, event) == HDF_SUCCESS;
     }
     BatteryPlatformUnlock(BATTERY_LOCK_SERVICE);
     if (event != NULL) {
         HdfSbufRecycle(event);
     }
-    return delivered;
+    if (observer != NULL) {
+        observer(context);
+        BatteryPlatformObserverLeave();
+    }
+    /* An attached HDF client needs a retry if its event failed, even when
+     * the optional observer ran. Without a service the observer suffices. */
+    return hasService ? delivered : observer != NULL;
 }
 
 int32_t BatterySetObserver(BatteryObserver observer, void *context)
@@ -320,11 +359,11 @@ int32_t BatterySetObserver(BatteryObserver observer, void *context)
         return HDF_ERR_INVALID_PARAM;
     }
     BatteryPlatformLock(BATTERY_LOCK_SERVICE);
-    if (g_serviceObserver != NULL) {
+    if (g_observer.context != NULL) {
         ret = HDF_ERR_DEVICE_BUSY;
     } else {
-        g_serviceObserver = observer;
-        g_serviceObserverContext = context;
+        g_observer.callback = observer;
+        g_observer.context = context;
     }
     BatteryPlatformUnlock(BATTERY_LOCK_SERVICE);
     return ret;
@@ -333,9 +372,19 @@ int32_t BatterySetObserver(BatteryObserver observer, void *context)
 void BatteryClearObserver(void *context)
 {
     BatteryPlatformLock(BATTERY_LOCK_SERVICE);
-    if (g_serviceObserverContext == context) {
-        g_serviceObserver = NULL;
-        g_serviceObserverContext = NULL;
+    if (context == NULL || g_observer.context != context) {
+        BatteryPlatformUnlock(BATTERY_LOCK_SERVICE);
+        return;
+    }
+    /* Reserve the slot until all concurrent clearers have drained this owner.
+     * New publishers cannot acquire a reference once callback is NULL. */
+    g_observer.callback = NULL;
+    ++g_observer.draining;
+    BatteryPlatformUnlock(BATTERY_LOCK_SERVICE);
+    BatteryPlatformObserverDrain();
+    BatteryPlatformLock(BATTERY_LOCK_SERVICE);
+    if (--g_observer.draining == 0) {
+        g_observer.context = NULL;
     }
     BatteryPlatformUnlock(BATTERY_LOCK_SERVICE);
 }

@@ -14,7 +14,6 @@
  */
 
 #include <assert.h>
-#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -24,19 +23,16 @@
 #include "hdf_battery_manager.h"
 #include "hdf_battery_management.h"
 #include "hdf_battery_service.c"
+#undef HDF_LOG_TAG
 #include "battery_management_config.c"
 #include "hcs_blob_if.h"
 #include "hcs_parser.h"
 #include "ump9620_fgu_config.h"
 
-static pthread_mutex_t locks[] = {PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER,
-    PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER};
 static uint64_t nowMs = 1000;
 static int events, queued;
 static bool failNotify;
 unsigned hostInfoLogs;
-void BatteryPlatformLock(enum BatteryPlatformLock lock) { assert(pthread_mutex_lock(&locks[lock]) == 0); }
-void BatteryPlatformUnlock(enum BatteryPlatformLock lock) { assert(pthread_mutex_unlock(&locks[lock]) == 0); }
 uint64_t BatteryPlatformNowMs(void) { return nowMs; }
 static uint32_t queuedDelay;
 void BatteryPlatformQueueSample(uint32_t delayMs) { ++queued; queuedDelay = delayMs; }
@@ -1503,6 +1499,29 @@ static void TestSwitchOnlyCharger(const struct DeviceResourceNode *root)
     puts("PASS switch-only charger: minimal HCS, partial feedback, verified protection, fixed limits and custom policy");
 }
 
+static void CountNotification(void *context)
+{
+    ++*(int *)context;
+}
+
+static void TestObserverRetry(void)
+{
+    struct HdfDeviceObject device = {0};
+    int calls = 0;
+    assert(!BatteryPublishChanged());
+    assert(BatterySetObserver(CountNotification, &calls) == HDF_SUCCESS);
+    assert(BatteryPublishChanged() && calls == 1);
+    assert(BatteryAttachService(&device) == HDF_SUCCESS);
+    failNotify = true;
+    assert(!BatteryPublishChanged() && calls == 2);
+    failNotify = false;
+    assert(BatteryPublishChanged() && calls == 3);
+    BatteryClearObserver(&calls);
+    assert(BatteryPublishChanged() && calls == 3);
+    BatteryDetachService(&device);
+    puts("PASS observer delivery: HDF failures remain retryable alongside a local observer");
+}
+
 static struct DeviceResourceNode *g_testHcsRoot;
 
 static const struct DeviceResourceNode *TestHcsRoot(void)
@@ -1548,6 +1567,7 @@ int main(int argc, char **argv)
         } else {
             TestOtherProduct(root);
             TestSwitchOnlyCharger(root);
+            TestObserverRetry();
         }
         g_testHcsRoot = NULL;
         free(root); free(blob);

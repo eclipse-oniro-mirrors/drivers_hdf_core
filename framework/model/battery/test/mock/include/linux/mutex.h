@@ -13,13 +13,9 @@
  * limitations under the License.
  */
 
-#ifndef BATTERY_EXAMPLE_HOST_HILOG_H
-#define BATTERY_EXAMPLE_HOST_HILOG_H
-
-/* Host builds use printf in the scenario and do not link OHOS HiLog. */
-#define HILOG_DEBUG(...) ((void)0)
-#define HILOG_INFO(...) ((void)0)
-#define HILOG_WARN(...) ((void)0)
-#define HILOG_ERROR(...) ((void)0)
-
-#endif
+#pragma once
+#include <pthread.h>
+struct mutex { pthread_mutex_t native; };
+#define DEFINE_MUTEX(name) struct mutex name = {PTHREAD_MUTEX_INITIALIZER}
+#define mutex_lock(lock) pthread_mutex_lock(&(lock)->native)
+#define mutex_unlock(lock) pthread_mutex_unlock(&(lock)->native)

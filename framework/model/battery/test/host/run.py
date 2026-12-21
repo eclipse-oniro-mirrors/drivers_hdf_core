@@ -16,85 +16,35 @@
 import argparse
 import html
 import json
-import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
 import time
+import traceback
 import xml.etree.ElementTree as ET
 
-HERE = Path(__file__).resolve().parent
-MODEL = HERE.parents[1]
-FRAMEWORK = MODEL.parents[1]
-HDF = FRAMEWORK.parent
-ROOT = HDF.parents[1]
-SCRIPTS = {
-    'examples': MODEL / 'examples/run.py',
-    'management': HERE / 'run_management.py',
-    'charger': HERE / 'run_sc8960x.py',
-    'transport': HERE / 'run_transport.py',
-}
-FIXTURE_MODULES = ('config', 'manager', 'mock', 'protocol', 'scapi')
-NATIVE = ('algorithm', 'fgu', 'devices', *FIXTURE_MODULES)
-TEST_ENV = {**os.environ, 'ASAN_OPTIONS': 'detect_leaks=0', 'UBSAN_OPTIONS': 'halt_on_error=1'}
+sys.dont_write_bytecode = True
+from host_build import (FIXTURE_MODULES, NATIVE, SCENARIOS, SUITES, TEST_ENV, charger_commands,
+                        example_commands, management_commands, native_commands, transport_commands)
 
 
-def build_native(work, selected):
-    """Build the real drivers and framework once, with HCBs for the selected modules."""
-    api = HDF / 'interfaces/inner_api'
-    utils = FRAMEWORK / 'utils/src'
-    charger = MODEL / 'driver/charger/sc8960x-charger'
-    includes = [
-        MODEL / 'include', MODEL / 'driver/fuelgauge', MODEL / 'examples/host', charger,
-        FRAMEWORK / 'include/platform',
-        api / 'utils', api / 'core', api / 'host/shared', api / 'osal/shared', api / 'osal/uhdf',
-        FRAMEWORK / 'core/common/include/host', FRAMEWORK / 'core/shared/include',
-        FRAMEWORK / 'utils/include', utils / 'hcs_parser', ROOT / 'third_party/bounds_checking_function/include',
-    ]
-    flags = ['gcc', '-std=gnu11', '-D__USER__', '-Wall', '-Wextra', '-Werror', '-g', '-pthread',
-             '-fsanitize=address,undefined', '-fno-omit-frame-pointer', '-fno-sanitize-recover=all']
-    flags += ['-I' + str(path) for path in includes]
-    hcgen = os.environ.get('HC_GEN') or FRAMEWORK / 'tools/hc-gen/build/hc-gen'
-    hcb = work / 'product.hcb'
-    board = ROOT / 'vendor/revoview/wukong100/hdf_config/khdf/hdf.hcs'
-    fixtures = work / 'fixtures.hcb'
-    if any(key in selected and key not in FIXTURE_MODULES for key in NATIVE):
-        subprocess.run([hcgen, '-a', '-o', hcb, board], check=True)
-    if any(key in selected for key in FIXTURE_MODULES):
-        subprocess.run([hcgen, '-a', '-o', fixtures, HERE / 'fixtures.hcs'], check=True)
-    sbuf = work / 'hdf_sbuf.o'
-    subprocess.run(flags + ['-D__LITEOS__', '-c', utils / 'hdf_sbuf.c', '-o', sbuf], check=True)
-    sources = [
-        HERE / 'common.c', HERE / 'native_test.c', HERE / 'ump9620_mock.c', HERE / 'algorithm_test.c',
-        HERE / 'ump9620_fgu_test.c', HERE / 'device_matrix_test.c',
-        HERE / 'config_params_test.c', HERE / 'manager_params_test.c', HERE / 'mock_lifecycle_test.c',
-        HERE / 'protocol_negative_test.c', HERE / 'sc8960x_api_test.c',
-        ROOT / 'drivers/peripheral/battery/chipset/mock/battery_mock.c', charger / 'sc8960x_core.c',
-        MODEL / 'driver/fuelgauge/ump9620_fgu_hdf.c', MODEL / 'driver/fuelgauge/ump9620_fgu_config.c',
-        MODEL / 'config/battery_config_parser.c', utils / 'hdf_sbuf_impl_raw.c',
-    ]
-    sources += sorted((MODEL / 'src').glob('*.c'))
-    sources += [utils / 'hcs_parser' / (name + '.c') for name in (
-        'hcs_buildin_parser', 'hcs_parser', 'hcs_generate_tree', 'hcs_blob_if', 'hcs_tree_if', 'device_resource_if')]
-    binary = work / 'native_test'
-    subprocess.run(flags + sources + [sbuf, '-Wl,--wrap=OsalMemCalloc', '-o', binary], check=True)
-    names = subprocess.check_output([binary, '--list'], text=True, timeout=10, env=TEST_ENV).splitlines()
-    if len(names) != len(set(names)) or not all(any(n.startswith(m + '.') for n in names) for m in NATIVE):
-        raise RuntimeError('Missing or duplicate native tests')
-    return {name: [binary, fixtures if name.partition('.')[0] in FIXTURE_MODULES else hcb, name]
-            for name in names if name.partition('.')[0] in selected}
-
-
-def run_one(name, command, iteration):
+def run_one(name, commands, iteration):
     start = time.monotonic()
     print(f'RUN  {name} [{iteration}]', flush=True)
-    try:
-        result = subprocess.run(command, env=TEST_ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                text=True, errors='replace', timeout=30 if name.split('.')[0] in NATIVE else 300)
-        code, output = result.returncode, result.stdout
-    except subprocess.TimeoutExpired as exc:
-        code, output = 124, (exc.output or b'').decode(errors='replace') + '\nTest timed out'
+    output = ''
+    code = 0
+    for command in commands:
+        try:
+            result = subprocess.run(command, env=TEST_ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                    text=True, errors='replace', timeout=30)
+            code = result.returncode
+            output += result.stdout
+        except subprocess.TimeoutExpired as exc:
+            code = 124
+            output += (exc.output or b'').decode(errors='replace') + '\nTest timed out'
+        if code:
+            break
     if output:
         print(output.rstrip())
     status = 'PASS' if code == 0 else 'FAIL'
@@ -134,33 +84,75 @@ def write_reports(directory, results):
     print('Reports:', directory.resolve())
 
 
+def prepare(name, build, results):
+    start = time.monotonic()
+    try:
+        return build()
+    except (AssertionError, OSError, ValueError, RuntimeError, subprocess.SubprocessError):
+        output = traceback.format_exc()
+        print(f'FAIL {name} build\n{output}', file=sys.stderr, flush=True)
+        results.append(dict(name=name, iteration=1, status='FAIL', seconds=round(time.monotonic() - start, 3),
+                            exit_code=1, output=output))
+        return None
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--module', choices=[*SCRIPTS, *NATIVE], action='append', help='Repeat for multiple suites')
+    parser.add_argument('--module', choices=['core', *SUITES, *NATIVE], action='append',
+                        help='Repeat for multiple suites. core uses only the in-tree fixtures')
+    parser.add_argument('--kernel-config', type=Path, help='Also check a generated Wukong100 .config in management')
     parser.add_argument('--case', help='Exact native case name, e.g. fgu.CounterWrapUp')
     parser.add_argument('--list', action='store_true', help='List selected suites and native cases')
     parser.add_argument('--repeat', type=int, default=1)
     parser.add_argument('--report-dir', type=Path, help='Write JSON, JUnit XML and HTML reports')
+    parser.add_argument('--example-mode', choices=['all', 'both', 'psy', *SCENARIOS], default='all')
     args = parser.parse_args()
     if args.repeat < 1:
         parser.error('--repeat must be positive')
-    selected = args.module or [*SCRIPTS, *NATIVE]
+    selected = args.module or [*SUITES, *NATIVE]
+    if 'core' in selected:
+        selected.extend(FIXTURE_MODULES)
     if args.case:
         if args.case.split('.')[0] not in NATIVE:
             parser.error('--case requires a native case from --list')
         selected = [key for key in selected if key == args.case.split('.')[0]]
-    commands = {name: [sys.executable, path] for name, path in SCRIPTS.items() if name in selected}
-    with tempfile.TemporaryDirectory(prefix='battery-native-') as tmp:
+    if args.kernel_config and 'management' not in selected:
+        parser.error('--kernel-config requires the management suite')
+    if args.example_mode != 'all' and 'examples' not in selected:
+        parser.error('--example-mode requires the examples suite')
+    if not selected:
+        parser.error('No matching tests')
+    results = []
+    with tempfile.TemporaryDirectory(prefix='hdf-battery-') as tmp:
+        work = Path(tmp)
+        suites = {
+            'examples': lambda: example_commands(work, args.example_mode),
+            'management': lambda: management_commands(work, args.kernel_config),
+            'charger': lambda: charger_commands(work),
+            'transport': lambda: transport_commands(work),
+        }
+        commands = {}
+        for name, build in suites.items():
+            if name not in selected:
+                continue
+            if args.list:
+                print(name)
+                continue
+            steps = prepare(name, build, results)
+            if steps:
+                commands[name] = steps
         if any(key in selected for key in NATIVE):
-            native = build_native(Path(tmp), selected)
-            commands.update({name: command for name, command in native.items()
-                             if not args.case or name == args.case})
-        if not commands:
-            parser.error('No matching tests')
+            native = prepare('native', lambda: native_commands(work, selected), results)
+            if native and args.case and args.case not in native:
+                parser.error('No matching tests')
+            if native:
+                commands.update({name: steps for name, steps in native.items() if not args.case or name == args.case})
         if args.list:
-            print('\n'.join(commands))
-            return 0
-        results = [run_one(name, cmd, i) for i in range(1, args.repeat + 1) for name, cmd in commands.items()]
+            for name in commands:
+                print(name)
+            return int(bool(results))
+        for i in range(1, args.repeat + 1):
+            results.extend(run_one(name, steps, i) for name, steps in commands.items())
     if args.report_dir:
         write_reports(args.report_dir, results)
     failed = sum(t['exit_code'] != 0 for t in results)

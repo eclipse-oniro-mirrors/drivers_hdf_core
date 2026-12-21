@@ -13,27 +13,9 @@
  * limitations under the License.
  */
 
-/* Linux power_supply bridge for the HDF SC8960x charger.
- *
- * Why this file exists
- * --------------------
- * The vendor charger manager looks the charger up by name. The device tree
- * says
- *     fast_charge-sc8960x.dtsi:  cm-chargers = "sc8960x_charger";
- * and charger-manager.c: cm_check_charger_psy_ready_status() does
- *     power_supply_get_by_name("sc8960x_charger")
- * and returns -EPROBE_DEFER when that power supply does not exist. That is
- * why charger-manager stays in the deferred probe list forever once the
- * Linux charger driver is gone.
- *
- * The power supply used to be registered by that driver:
- *     drivers/power/supply/sc8960x-charger.c
- *       devm_power_supply_register(dev, &sc8960x_charger_desc, &charger_cfg)
- *       sc8960x_charger_desc.name = "sc8960x_charger"
- *
- * This module re-exposes the HDF chip state under exactly that name so the
- * charger manager finds it again. The property semantics mirror the removed
- * driver:
+/* Linux charger-manager resolves "sc8960x_charger" by its cm-chargers
+ * entry. Register this bridge only when Linux owns charge control.
+ * Preserve the vendor power_supply command semantics:
  *
  *   STATUS                  get : charging ? CHARGING : NOT_CHARGING
  *                           get : val->intval == CM_POWER_PATH_{EN,DIS}ABLE_CMD
@@ -60,14 +42,7 @@
  * implementation there either (it only returned -EINVAL) and TYPE merely
  * selected the wireless charger variant, so both stay unwritable here.
  *
- * Read-only mode
- * --------------
- * The HCS configuration defaults to initializeHardware = 0, which is a
- * discovery-only mode: the chip is never written. In that mode the chip
- * refuses every write (Sc8960xSetCharging / Sc8960xSetPowerPath return
- * HDF_ERR_NOT_SUPPORT), so the set path below reports -EIO and logs it
- * once. Enable initializeHardware = 1 with the correct idMask/idValue to
- * make the write path work.
+ * With hardware initialization disabled, the chip rejects write operations.
  */
 #include <linux/device.h>
 #include <linux/err.h>

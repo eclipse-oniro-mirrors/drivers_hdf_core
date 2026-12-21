@@ -31,6 +31,10 @@ enum BatteryPlatformLock {
 
 void BatteryPlatformLock(enum BatteryPlatformLock lock);
 void BatteryPlatformUnlock(enum BatteryPlatformLock lock);
+/* Pin under SERVICE. Drain only after detaching the callback and releasing SERVICE. */
+void BatteryPlatformObserverEnter(void);
+void BatteryPlatformObserverLeave(void);
+void BatteryPlatformObserverDrain(void);
 uint64_t BatteryPlatformNowMs(void);
 void BatteryPlatformQueueSample(uint32_t delayMs);
 int32_t BatteryPlatformRegisterPm(void);

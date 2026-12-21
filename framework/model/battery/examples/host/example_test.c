@@ -16,7 +16,6 @@
 /* Host-only HDF loader and deterministic platform clock. The application
  * exercises the actual registry, policy, scheduler, service and SBuf codec. */
 #include <assert.h>
-#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include "battery_platform.h"
@@ -37,24 +36,10 @@ extern const size_t g_exampleGaugeEntryHdfEntry;
 extern const size_t g_batteryPsySourceEntryHdfEntry;
 extern const size_t g_batteryPsyEntryHdfEntry;
 
-static pthread_mutex_t g_locks[] = {
-    PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER,
-    PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER,
-};
 static uint64_t g_nowMs = 1000;
 static uint32_t g_delayMs;
 static uint32_t g_events;
 static const struct DeviceResourceNode *g_root;
-
-void BatteryPlatformLock(enum BatteryPlatformLock lock)
-{
-    assert(pthread_mutex_lock(&g_locks[lock]) == 0);
-}
-
-void BatteryPlatformUnlock(enum BatteryPlatformLock lock)
-{
-    assert(pthread_mutex_unlock(&g_locks[lock]) == 0);
-}
 
 uint64_t BatteryPlatformNowMs(void)
 {
@@ -151,9 +136,7 @@ struct BatterySnapshot ReadService(struct HdfDeviceObject *service)
     struct HdfSBuf *reply = HdfSbufObtainDefaultSize();
     struct BatterySnapshot snapshot;
     assert(request && reply);
-    for (uint32_t version = HDF_BATTERY_VERSION; version <= HDF_BATTERY_DEVICE_SNAPSHOT_VERSION; ++version) {
-        assert(HdfSbufWriteUint32(request, version));
-    }
+    assert(BatteryWriteSnapshotRequest(request));
     assert(service->service->Dispatch(&client, HDF_BATTERY_GET_SNAPSHOT, request, reply) == HDF_SUCCESS);
     assert(BatteryReadSnapshot(reply, &snapshot));
     HdfSbufRecycle(request);

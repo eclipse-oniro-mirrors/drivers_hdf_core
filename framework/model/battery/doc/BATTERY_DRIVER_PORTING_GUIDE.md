@@ -23,17 +23,17 @@ make -C drivers/hdf_core/framework/tools/hc-gen
 python3 drivers/hdf_core/framework/model/battery/examples/run.py
 ```
 
-在电池模块目录内可用 `python3 examples/run.py --mode observe` 单独检查观察模式，或用 `python3 examples/run.py --mode control` 检查模拟控制。Linux 主机需要 Python 3、GCC、pthread、ASan、UBSan，构建 `hc-gen` 还需要 C++14 编译器和 Make。示例允许通过 `HC_GEN` 指定已有的可执行文件。完整输出解释和场景入口见 [examples/README.md](examples/README.md)。
+在电池模块目录内可用 `python3 examples/run.py --mode observe` 单独检查观察模式，或用 `python3 examples/run.py --mode control` 检查模拟控制。Linux 主机需要 Python 3、GCC、pthread、ASan、UBSan，构建 `hc-gen` 还需要 C++14 编译器和 Make。示例允许通过 `HC_GEN` 指定已有的可执行文件。完整输出解释和场景入口见 [examples/README.md](../examples/README.md)。
 
 | 阅读顺序 | 文件 | 移植时关注 |
 | --- | --- | --- |
-| 1 | [设备加载配置](examples/config/device_info.hcs)、[电池配置](examples/config/battery.hcs) | HDF 加载哪个模块，传入哪个节点，管理器期望绑定哪个实例 |
-| 2 | [电量计驱动](examples/fuelgauge_template/fuelgauge_template.c) | `GaugeProbe` 读取档案，`GaugePrepare` 等待硬件，`GaugeRead` 发布有效字段 |
-| 3 | [充电器驱动](examples/charger_template/charger_template.c) | `ChargerRead` 上报输入和反馈，`ChargerHealthy` 判断故障，`ChargerApply` 执行和读回 |
-| 4 | [主机测试](examples/host/example_test.c) | `main` 管理加载和释放，`TestSamples` 注入设备状态，`Step` 执行一轮，`ReadService` 验证上层可见数据 |
-| 5 | [设备回调](include/hdf_battery_device.h)、[管理器 API](include/hdf_battery_manager.h)、[快照协议](include/protocol/hdf_battery_protocol.h) | 开发时以当前头文件中的类型、返回值和有效位为准 |
+| 1 | [设备加载配置](../examples/config/device_info.hcs)、[电池配置](../examples/config/battery.hcs) | HDF 加载哪个模块，传入哪个节点，管理器期望绑定哪个实例 |
+| 2 | [电量计驱动](../examples/fuelgauge_template/fuelgauge_template.c) | `GaugeProbe` 读取档案，`GaugePrepare` 等待硬件，`GaugeRead` 发布有效字段 |
+| 3 | [充电器驱动](../examples/charger_template/charger_template.c) | `ChargerRead` 上报输入和反馈，`ChargerHealthy` 判断故障，`ChargerApply` 执行和读回 |
+| 4 | [主机测试](../examples/host/example_test.c) | `main` 管理加载和释放，`TestSamples` 注入设备状态，`Step` 执行一轮，`ReadService` 验证上层可见数据 |
+| 5 | [设备回调](../include/hdf_battery_device.h)、[管理器 API](../include/hdf_battery_manager.h)、[快照协议](../include/protocol/hdf_battery_protocol.h) | 开发时以当前头文件中的类型、返回值和有效位为准 |
 
-**示例边界**　两个驱动的寄存器都在内存中。示例 HCS 默认使用 `mode = 0` 和 `profileVerified = 0`。[模拟控制覆盖文件](examples/host/control_sim.hcs) 只在主机上使用。示例中的地址、芯片 ID、电池曲线和保护参数都没有经过实板验证。实际产品从观察模式开始，在硬件、电芯、板级保护和控制归属验证完成后再评估控制模式。
+**示例边界**　两个驱动的寄存器都在内存中。示例 HCS 默认使用 `mode = 0` 和 `profileVerified = 0`。[模拟控制覆盖文件](../examples/host/control_sim.hcs) 只在主机上使用。示例中的地址、芯片 ID、电池曲线和保护参数都没有经过实板验证。实际产品从观察模式开始，在硬件、电芯、板级保护和控制归属验证完成后再评估控制模式。
 
 ## 确定移植范围
 
@@ -46,7 +46,7 @@ python3 drivers/hdf_core/framework/model/battery/examples/run.py
 | 只读充电器 | 连接来源、充电状态、实际能获取的输入能力和反馈 | 充电器槽位、快照、事件与观察策略 |
 | 可调充电器 | 只读部分和 `apply`，量化、停充与实际寄存器读回 | 策略、用户限值、执行校验、失败重试 |
 | 只能开关的充电器 | 只读部分和 `setEnabled`，声明固定硬件上限 | 固定上限检查和实际使能校验 |
-| 已有 Linux power_supply 提供者 | 可选用 [只读来源适配器](adapter/linux/battery_psy_source.c) 接入已有属性 | 适配的角色占用同一槽位，同角色只保留一个来源 |
+| 已有 Linux power_supply 提供者 | 可选用 [只读来源适配器](../adapter/linux/battery_psy_source.c) 接入已有属性 | 适配的角色占用同一槽位，同角色只保留一个来源 |
 
 ### 建议目录和职责
 
@@ -68,7 +68,7 @@ framework/model/battery/
 
 同一产品可在 HCS 中描述设备身份、总线连接、电池档案、输入类型和公共策略。芯片私有配置可保留在驱动的 `config.h`。依赖 Linux 的 PMIC syscon、NVMEM、USB PHY 路径和 Type-C extcon 放在平台适配层。接入 L0/L1 时按目标平台实现资源访问、时钟、同步和事件来源，公共节点无须填写 Linux 路径。本指南的内核构建示例针对 KHDF/Linux，未覆盖其他内核的整机构建。
 
-可参考 [SC8960x 驱动](driver/charger/sc8960x-charger/sc8960x_hdf.c)、[SC8960x 平台资源](adapter/linux/sc8960x_platform_config.h)、[UMP9620 驱动](driver/fuelgauge/ump9620_fgu_hdf.c) 和 [UMP9620 平台适配](adapter/linux/ump9620_fgu_platform.c)。移植时保留新器件实际具有的依赖。
+可参考 [SC8960x 驱动](../driver/charger/sc8960x-charger/sc8960x_hdf.c)、[SC8960x 平台资源](../adapter/linux/sc8960x_platform_config.h)、[UMP9620 驱动](../driver/fuelgauge/ump9620_fgu_hdf.c) 和 [UMP9620 平台适配](../adapter/linux/ump9620_fgu_platform.c)。移植时保留新器件实际具有的依赖。
 
 ## 配置设备与关系
 
@@ -92,10 +92,10 @@ HDF_BATTERY_MANAGEMENT  ->  battery (deviceId 101, 无 role)
 fgu.batteryRef          ->  battery
 ```
 
-1. 把 [device_info 示例](examples/config/device_info.hcs) 中需要的 `deviceNode` 合入产品现有的 host。已有管理节点时复用它们。主机示例自带的 `template host`、根节点和加载器只用于独立演示。
-2. 从 [battery.hcs](examples/config/battery.hcs) 选择需要的节点，改成产品自己的 `match_attr`、名称和非零 `deviceId`。电池、电量计和充电器 ID 互不重复。`role = 0` 对应 `BATTERY_GAUGE`，`role = 1` 对应 `BATTERY_CHARGER`。电池档案不写 `role`。
+1. 把 [device_info 示例](../examples/config/device_info.hcs) 中需要的 `deviceNode` 合入产品现有的 host。已有管理节点时复用它们。主机示例自带的 `template host`、根节点和加载器只用于独立演示。
+2. 从 [battery.hcs](../examples/config/battery.hcs) 选择需要的节点，改成产品自己的 `match_attr`、名称和非零 `deviceId`。电池、电量计和充电器 ID 互不重复。`role = 0` 对应 `BATTERY_GAUGE`，`role = 1` 对应 `BATTERY_CHARGER`。电池档案不写 `role`。
 3. 在产品 HCS 入口包含这些节点。`gaugeRef`、`chargerRef` 使用实际 HCS 节点路径。提供了 `batteryRef` 的设备应当指向同一档案。管理器既支持先注册设备后绑定档案，也支持先绑定再注册。
-4. 对照 [配置解析](config/battery_config_parser.c) 和 [槽位校验](src/battery_device_manager.c) 检查关系。省略某个引用表示没有显式指定该角色的期望 ID，仍允许符合条件的设备注册。要移除一个角色，还需移除相应加载节点或让驱动跳过注册。
+4. 对照 [配置解析](../config/battery_config_parser.c) 和 [槽位校验](../src/battery_device_manager.c) 检查关系。省略某个引用表示没有显式指定该角色的期望 ID，仍允许符合条件的设备注册。要移除一个角色，还需移除相应加载节点或让驱动跳过注册。
 
 | 配置组合 | 建议操作 | 预期 |
 | --- | --- | --- |
@@ -119,11 +119,11 @@ fgu.batteryRef          ->  battery
 | `battery.estimatorPolicy` | `estimator`、`publishEstimate` | 示例 `0/0` 使用电量计 SOC。选择 `estimator = 1` 时需要积分和静置校正参数，见 `ParseEstimatorPolicy` |
 | `charger.chargePolicy` | `policy`、`mode`、`profileVerified`、`sampleMaxAgeMs` 及策略参数 | 管理器通过 `battery.chargerRef` 找到此节点。缺少策略时观察。控制配置需要通过完整校验，`profileVerified` 由产品验证结果决定 |
 
-新配置把充电策略放在 `charger` 下面。旧版 `battery.chargePolicy` 和 `chargePolicyRef` 仅用于兼容，避免同时配置两份。示例 [hdf.hcs](examples/config/hdf.hcs) 可以独立编译，真实产品可参考 [Wukong100 配置布局](../../../../../vendor/revoview/wukong100/hdf_config/khdf/battery/battery.hcs)。
+新配置把充电策略放在 `charger` 下面。旧版 `battery.chargePolicy` 和 `chargePolicyRef` 仅用于兼容，避免同时配置两份。示例 [hdf.hcs](../examples/config/hdf.hcs) 可以独立编译，真实产品可参考 [Wukong100 配置布局](../../../../../../vendor/revoview/wukong100/hdf_config/khdf/battery/battery.hcs)。
 
 ## 接入构建
 
-在 KHDF/Linux 的 [Kconfig](../../../adapter/khdf/linux/model/battery/Kconfig) 中，把两个布尔配置放进已有的 `if DRIVERS_HDF_BATTERY` 块。以下假设两颗芯片都使用 HDF I2C，实际依赖按硬件调整。
+在 KHDF/Linux 的 [Kconfig](../../../../adapter/khdf/linux/model/battery/Kconfig) 中，把两个布尔配置放进已有的 `if DRIVERS_HDF_BATTERY` 块。以下假设两颗芯片都使用 HDF I2C，实际依赖按硬件调整。
 
 ```kconfig
 config DRIVERS_HDF_BATTERY_ACME_CHARGER
@@ -137,7 +137,7 @@ config DRIVERS_HDF_BATTERY_ACME_GAUGE
     default n
 ```
 
-在同目录的 [Makefile](../../../adapter/khdf/linux/model/battery/Makefile) 中，将新目标放入已有的 `ifeq ($(CONFIG_DRIVERS_HDF_BATTERY),y)` 范围。沿用 `BATTERY_MODEL_OBJ` 相对路径。芯片私有头文件优先由同目录源文件包含。
+在同目录的 [Makefile](../../../../adapter/khdf/linux/model/battery/Makefile) 中，将新目标放入已有的 `ifeq ($(CONFIG_DRIVERS_HDF_BATTERY),y)` 范围。沿用 `BATTERY_MODEL_OBJ` 相对路径。芯片私有头文件优先由同目录源文件包含。
 
 ```makefile
 obj-$(CONFIG_DRIVERS_HDF_BATTERY_ACME_CHARGER) += $(BATTERY_MODEL_OBJ)/driver/charger/acme/acme_charger_hdf.o
@@ -159,7 +159,7 @@ CONFIG_DRIVERS_HDF_BATTERY_ACME_CHARGER=y
 
 - 保留 I2C 控制器、PMIC 父设备、供电、GPIO 和必要的 USB/OTG VBUS 提供者。核对 DTS 中依赖这些资源的消费者。
 - 同一物理芯片的写控制权交给一个驱动。使用 HDF 直接访问芯片时，排查原有 Linux 驱动、charger-manager、调试节点或其他服务是否仍在改写相同寄存器。
-- `PSY_SOURCE` 将已有 Linux 数据读入 HDF，`PSY` 向 Linux 提供兼容视图。选择方向时避免回读自身或重复占用槽位。参见 [PSY Adapter 配置与可运行示例](examples/psy_adapter/README.md)。
+- `PSY_SOURCE` 将已有 Linux 数据读入 HDF，`PSY` 向 Linux 提供兼容视图。选择方向时避免回读自身或重复占用槽位。参见 [PSY Adapter 配置与可运行示例](../examples/psy_adapter/README.md)。
 - 编入电池框架和设备只决定代码可用性。观察模式下还应检查 `Init`、复位、IRQ、看门狗和平台适配代码是否存在隐式充电写入。
 
 ## 初始化和释放
@@ -180,7 +180,7 @@ CONFIG_DRIVERS_HDF_BATTERY_ACME_CHARGER=y
 
 ### 同步就绪
 
-[ChargerInit](examples/charger_template/charger_template.c) 的加载路径适合在 `Init` 中就能完成硬件识别和准备的器件。
+[ChargerInit](../examples/charger_template/charger_template.c) 的加载路径适合在 `Init` 中就能完成硬件识别和准备的器件。
 
 ```text
 分配 chip -> 校验 HCS -> 打开总线并识别设备 -> 初始化回调依赖
@@ -195,7 +195,7 @@ CONFIG_DRIVERS_HDF_BATTERY_ACME_CHARGER=y
 
 ### 延迟准备
 
-[GaugeInit 和 GaugePrepare](examples/fuelgauge_template/fuelgauge_template.c) 演示另一条路径。先准备好上下文和所有回调需要的同步对象，再带着 `.prepare` 注册。注册成功后采样线程即可进入回调，避免依赖 `Init` 后续尚未执行的赋值。实现了 `prepare` 的设备再调 `BatteryDeviceReady` 会得到 `HDF_ERR_NOT_SUPPORT`。
+[GaugeInit 和 GaugePrepare](../examples/fuelgauge_template/fuelgauge_template.c) 演示另一条路径。先准备好上下文和所有回调需要的同步对象，再带着 `.prepare` 注册。注册成功后采样线程即可进入回调，避免依赖 `Init` 后续尚未执行的赋值。实现了 `prepare` 的设备再调 `BatteryDeviceReady` 会得到 `HDF_ERR_NOT_SUPPORT`。
 
 | `prepare` 返回值 | 框架行为 | 适用场景 |
 | --- | --- | --- |
@@ -216,11 +216,11 @@ CONFIG_DRIVERS_HDF_BATTERY_ACME_CHARGER=y
 
 ## 实现统一采样
 
-[BatteryDeviceSample](include/hdf_battery_device.h) 的输出在本轮开始前已清零。管理器提供 `sample->sampledAtMs`，每个到期角色在本轮通过一次 `read` 采集所需数据。芯片可能需要多次总线事务，建议先取得一致的一组原始值，再从中构造快照、输入能力和反馈。对读清寄存器尤其要保证故障不会被重复读取清掉。
+[BatteryDeviceSample](../include/hdf_battery_device.h) 的输出在本轮开始前已清零。管理器提供 `sample->sampledAtMs`，每个到期角色在本轮通过一次 `read` 采集所需数据。芯片可能需要多次总线事务，建议先取得一致的一组原始值，再从中构造快照、输入能力和反馈。对读清寄存器尤其要保证故障不会被重复读取清掉。
 
 ### 快照字段与单位
 
-[协议头](include/protocol/hdf_battery_protocol.h) 的 `BatterySnapshotValid` 校验字段，管理器另行校验角色掩码。跨角色写入不允许的有效位会使整个角色的样本无效。
+[协议头](../include/protocol/hdf_battery_protocol.h) 的 `BatterySnapshotValid` 校验字段，管理器另行校验角色掩码。跨角色写入不允许的有效位会使整个角色的样本无效。
 
 | 角色 | `snapshot` 字段 | 对应 `validMask` 位 | 单位或含义 |
 | --- | --- | --- | --- |
@@ -257,13 +257,13 @@ CONFIG_DRIVERS_HDF_BATTERY_ACME_CHARGER=y
 
 ### 把模拟寄存器换成实际读数
 
-1. 修改 [ExampleGauge](examples/fuelgauge_template/fuelgauge_template.h)，用总线句柄、设备地址、校准系数、锁和硬件状态替换 `registers`、`ioError` 及测试计数器。保留每个实例独立的上下文。
+1. 修改 [ExampleGauge](../examples/fuelgauge_template/fuelgauge_template.h)，用总线句柄、设备地址、校准系数、锁和硬件状态替换 `registers`、`ioError` 及测试计数器。保留每个实例独立的上下文。
 2. 修改 `GaugeProbe`。从 HCS 取得设备配置和所需档案，检查总线和芯片版本。模板只比较了虚构的配置值，真机需要验证硬件身份。PMIC 内置电量计可改为获取父设备资源。
 3. 修改 `GaugePrepare`。等待供电和转换完成，读取标定值，验证比例与偏移范围。依赖缺失时返回对应错误。如果探测时已经全部就绪，也可删掉该回调并在注册完成后调用 `BatteryDeviceReady`。
 4. 修改 `GaugeRead`。在位检测可独立读取时优先判断在位，再读取电压、瞬时或平均电流、SOC 和温度。区分芯片手册定义的无效编码与合法的零值。
 5. 按硬件能力实现 `GaugeCalibrateFull` 和休眠恢复。完整模拟中的 `socPermille = 1000` 只改变虚拟寄存器。真机没有可靠校准接口时省略回调。
 
-下面的读操作适用于八位寄存器地址、单字节数据且支持两段组合传输的器件。实际地址宽度、字节序、锁和转换等待条件由芯片决定。可对照 [SC8960x 的 ScRead](driver/charger/sc8960x-charger/sc8960x_core.c)。
+下面的读操作适用于八位寄存器地址、单字节数据且支持两段组合传输的器件。实际地址宽度、字节序、锁和转换等待条件由芯片决定。可对照 [SC8960x 的 ScRead](../driver/charger/sc8960x-charger/sc8960x_core.c)。
 
 ```c
 #include "i2c_if.h"
@@ -290,24 +290,24 @@ static int32_t AcmeReadByte(DevHandle bus, uint16_t addr, uint8_t reg, uint8_t *
 
 ### 用已知输入验证换算
 
-| [GaugeRead](examples/fuelgauge_template/fuelgauge_template.c) 的输入 | 输出 | 容易出错的地方 |
+| [GaugeRead](../examples/fuelgauge_template/fuelgauge_template.c) 的输入 | 输出 | 容易出错的地方 |
 | --- | --- | --- |
 | `voltageMv = 3890` | `voltageUv = 3890000` | 仅在驱动边界做一次单位转换 |
 | `dischargeMa = 240` | `currentUa = -240000` | 该虚拟器件放电为正，进入框架时需要反号 |
-| `socPermille = 653` | `capacityPercent = 65` | [BatteryCapacityToPercent](include/battery_units.h) 接受 100 或 1000 两种满量程，按最近整数取整 |
+| `socPermille = 653` | `capacityPercent = 65` | [BatteryCapacityToPercent](../include/battery_units.h) 接受 100 或 1000 两种满量程，按最近整数取整 |
 | `fullCapacityMah = 3000` | `fullCapacityUah = 3000000` | 示例取设计容量，芯片提供可信的学习容量时可按产品约定取值 |
 | 3000 mAh 与 653 千分比 | `remainingCapacityUah = 1959000` | 按原始精度计算。用显示的 65% 回算会少 9000 uAh |
 | `socPermille = 1001` | 清除容量和剩余容量有效位 | 独立有效的电压、电流和在位信息仍可保留 |
 
 **无电池时的选择**　如果芯片能独立做在位检测，保留注册并只发布在位字段，插入时报告 `BATTERY_EVENT_PRESENT_CHANGED`。若设备完全断电，可利用独立 GPIO 或父设备通知恢复准备。若选择在初始化时直接退出，必须另有途径触发重新探测，空槽位本身无法感知物理插入。
 
-**满充校准**　[标准策略](src/battery_standard_policy.c) 使用时间窗口 `fullConfirmMs`。硬件终止路径会检查 DONE、FULL、实际终止电流、接近目标的电压和新鲜电量计样本。软件判满可配置 `fullVoltageUv` 和 `fullCurrentUa`，还依赖有效 power-good。观察模式不触发校准。控制模式下，使用电量计 SOC 且满足确认条件时才请求校准。回调成功后框架对齐本次发布的容量和可用的剩余容量。校准失败应如实返回错误。
+**满充校准**　[标准策略](../src/battery_standard_policy.c) 使用时间窗口 `fullConfirmMs`。硬件终止路径会检查 DONE、FULL、实际终止电流、接近目标的电压和新鲜电量计样本。软件判满可配置 `fullVoltageUv` 和 `fullCurrentUa`，还依赖有效 power-good。观察模式不触发校准。控制模式下，使用电量计 SOC 且满足确认条件时才请求校准。回调成功后框架对齐本次发布的容量和可用的剩余容量。校准失败应如实返回错误。
 
 ## 移植充电器
 
 ### 先验证采样
 
-将 [ExampleCharger](examples/charger_template/charger_template.h) 中的虚拟寄存器替换为芯片和连接器状态。`ChargerProbe` 负责识别和检查限值，`ChargerRead` 同时填充三个输出。对控制权尚未确认的产品，可以只注册采样和健康判断。
+将 [ExampleCharger](../examples/charger_template/charger_template.h) 中的虚拟寄存器替换为芯片和连接器状态。`ChargerProbe` 负责识别和检查限值，`ChargerRead` 同时填充三个输出。对控制权尚未确认的产品，可以只注册采样和健康判断。
 
 | 输出 | 需要回答的问题 | 写入规则 |
 | --- | --- | --- |
@@ -323,7 +323,7 @@ static int32_t AcmeReadByte(DevHandle bus, uint16_t addr, uint8_t reg, uint8_t *
 
 `feedback.validFields` 与 `snapshot.validMask` 独立。旧接口的 `feedback.valid = true` 且 `validFields = 0` 等价于三类反馈全部可信。新驱动建议按字段置位。寄存器有读清行为时，在 `read` 里保存本轮故障，`isChargeHealthy` 只读取这个结果。未实现钩子时不增加额外否决。钩子返回 false 会触发故障，返回 true 无法清掉已经报告的故障。
 
-`inputType` 当前公共解析支持 `"usb"` 和 `"ac"`，缺省为 USB。虚拟充电器只实现 USB。SDP、CDP、DCP 属于运行时来源识别。固定 AC 适配器需要新驱动解析已验证的额定输入电压和电流、判断在线情况并填充 `BatteryInput`。现有 SC8960x 的 AC 实现可参考 [配置代码](driver/charger/sc8960x-charger/sc8960x_config.c)。协议有 WIRELESS 枚举，接入无线输入还需补足相应配置解析与硬件识别。
+`inputType` 当前公共解析支持 `"usb"` 和 `"ac"`，缺省为 USB。虚拟充电器只实现 USB。SDP、CDP、DCP 属于运行时来源识别。固定 AC 适配器需要新驱动解析已验证的额定输入电压和电流、判断在线情况并填充 `BatteryInput`。现有 SC8960x 的 AC 实现可参考 [配置代码](../driver/charger/sc8960x-charger/sc8960x_config.c)。协议有 WIRELESS 枚举，接入无线输入还需补足相应配置解析与硬件识别。
 
 ### 选择控制接口
 
@@ -352,14 +352,14 @@ static const struct BatteryChargerOps g_switchOps = {
 
 ### 可调充电器的写入与读回
 
-1. 将 [ChargerProgram](examples/charger_template/charger_template.c) 换成器件的寄存器操作。使能前重新检查必要的输入状态、控制权和芯片故障。保护系统供电路径，停充命令在输入丢失时也应可执行。
+1. 将 [ChargerProgram](../examples/charger_template/charger_template.c) 换成器件的寄存器操作。使能前重新检查必要的输入状态、控制权和芯片故障。保护系统供电路径，停充命令在输入丢失时也应可执行。
 2. 校验目标能否由硬件表示。限值需要满足芯片的基值、步进、范围及特殊编码。示例采用从零开始的线性步进，真实芯片可能有分段表或偏移。请求低于最小档位时应拒绝或停充，避免向上取整突破上限。
 3. 按芯片规定的顺序更新限值和使能位。避免回写读清位、自清命令及保留位。重复计划应能安全重放，虚拟寄存器赋值顺序不能用作实物上反复开关充电的时序依据。
 4. 在 `ChargerApply` 中重新读取实际寄存器，解码到 `applied`。停充也要确认使能位已清除。传输 ACK 只能证明一次传输完成。若有多个控制点，例如芯片使能和 PMIC 开关，还要验证共同作用后的状态。
 5. 仅声明能写入并读回的 `programmableLimits`。可选位有 `BATTERY_LIMIT_PRECHARGE_CURRENT`、`BATTERY_LIMIT_TERMINATION_CURRENT`、`BATTERY_LIMIT_RECHARGE_DROP`。回读的重充触发电压 `voltageUv - rechargeDropUv` 不得高于计划触发值。固定的硬件参数也要在板级验证。
-6. 写入、读回或验证失败时返回错误。框架检查读回是否越限，尝试补发停充并锁定执行故障。在 [TestReadbackFailure](examples/host/example_test.c) 中，首次停充写入被忽略，补发成功后 `appliedKnown = true`、`applied.enable = false`，同时 `applyError` 记录先前的错误。当前会话收到新鲜且明确离线的输入后解除锁定。无法确认停充时还需依赖芯片和板级独立保护。
+6. 写入、读回或验证失败时返回错误。框架检查读回是否越限，尝试补发停充并锁定执行故障。在 [TestReadbackFailure](../examples/host/example_test.c) 中，首次停充写入被忽略，补发成功后 `appliedKnown = true`、`applied.enable = false`，同时 `applyError` 记录先前的错误。当前会话收到新鲜且明确离线的输入后解除锁定。无法确认停充时还需依赖芯片和板级独立保护。
 
-`HDF_BATTERY_SET_CHARGE_LIMITS` 返回成功表示请求已提交。检查 [BatteryManagementStatus](include/hdf_battery_management.h) 的 `requested`、`appliedKnown`、`applied`、`applyError` 才能判断执行结果。具体校验参见 [battery_expansion.c](src/battery_expansion.c)。
+`HDF_BATTERY_SET_CHARGE_LIMITS` 返回成功表示请求已提交。检查 [BatteryManagementStatus](../include/hdf_battery_management.h) 的 `requested`、`appliedKnown`、`applied`、`applyError` 才能判断执行结果。具体校验参见 [battery_expansion.c](../src/battery_expansion.c)。
 
 ## 调度与事件
 
@@ -397,7 +397,7 @@ static const struct BatterySamplingPolicyOps g_productSampling = {
 
 在产品初始化时调用 `BatteryRegisterCustomSamplingPolicy(&g_productSampling, context)` 并检查返回值。退出时以相同参数调用 `BatteryUnregisterCustomSamplingPolicy`。只允许一组自定义实现。回调在 SAMPLE 锁内运行，不做 I/O、不保留输入指针、不回调管理器。`evaluate` 返回的是建议周期，常规周期当前范围为 100 至 8000 ms。框架会按数据有效期、满充确认、超时保护、准备和异常重试截止时间提前唤起。
 
-首次准备可重试时示例从 1000 ms 开始，退避到最多 30000 ms。运行期间 I/O 错误从 500 ms 开始，最多 8000 ms。各槽位分别维护重试时间。参数说明见 [框架 README](README.md) 和 [调度器实现](src/battery_scheduler.c)。
+首次准备可重试时示例从 1000 ms 开始，退避到最多 30000 ms。运行期间 I/O 错误从 500 ms 开始，最多 8000 ms。各槽位分别维护重试时间。参数说明见 [框架 README](../README.md) 和 [调度器实现](../src/battery_scheduler.c)。
 
 ### 从中断或通知触发采样
 
@@ -419,7 +419,7 @@ static int32_t AcmeReportCable(void *chip, bool attached)
 | `CAPACITY_CHANGED`、`TEMPERATURE`、`CHARGE_CHANGED` | 默认合并 50 ms、去抖 100 ms、最多等待 500 ms |
 | `DEVICE_READY`、`DEVICE_REMOVED`、`LIMIT_CHANGED`、`RESUME` 等 | 由框架管理，设备不能通过 `BatteryReportEvent` 直接发出 |
 
-事件使采样提前，快照变化通知还受字段变化和阈值约束。两部分逻辑见 [battery_event.c](src/battery_event.c)。无中断的器件可先依靠轮询。需要检测关机或睡眠期间的插拔时，还应检查唤醒源和事件丢失后的恢复。
+事件使采样提前，快照变化通知还受字段变化和阈值约束。两部分逻辑见 [battery_event.c](../src/battery_event.c)。无中断的器件可先依靠轮询。需要检测关机或睡眠期间的插拔时，还应检查唤醒源和事件丢失后的恢复。
 
 ## 上层如何识别缺失数据
 
@@ -430,7 +430,7 @@ static int32_t AcmeReportCable(void *chip, bool attached)
 3. `BatteryGetDeviceSnapshot` 或服务 V6 快照可查看 `devices[]`，包括空槽位和过期状态。查询某个实际字段前检查 `validMask`，过期快照不能用来确认当前硬件状态。V2 至 V5 缺少槽位元数据，`UNKNOWN` 与 `EMPTY` 的语义不同。
 4. 读取 `BATTERY_PRESENT` 有效位并结合 `present` 判断电芯在位。读取容量时另查 `BATTERY_CAPACITY`。单字段接口遇到不可用字段返回 `HDF_ERR_NOT_SUPPORT`，调用者还要处理超时和传输错误。
 
-[HDF 电池数据适配器](../../../../peripheral/battery/interfaces/hdi_service/src/hdf_battery_data_adapter.cpp) 在 HDI 层处理兼容值。驱动保留真实有效位，无需在 HCS 增加 Mock 策略。
+[HDF 电池数据适配器](../../../../../peripheral/battery/interfaces/hdi_service/src/hdf_battery_data_adapter.cpp) 在 HDI 层处理兼容值。驱动保留真实有效位，无需在 HCS 增加 Mock 策略。
 
 | 实际情况 | 当前 HDI HDF 路径 |
 | --- | --- |
@@ -455,7 +455,7 @@ python3 examples/run.py --mode control
 python3 test/host/run.py
 ```
 
-主机测试检查两种模式、部分采样、故障、确认停充、重新接入和清理路径。模拟时钟按 `next` 推进，不验证真实总线时序、实际功耗和中断并发。移植具体芯片后可在 [主机测试目录](test/host) 中增加针对寄存器映射的测试，参考 [SC8960x 测试](test/host/sc8960x_test.c) 和 [管理策略测试](test/host/management_test.c)。
+主机测试检查两种模式、部分采样、故障、确认停充、重新接入和清理路径。模拟时钟按 `next` 推进，不验证真实总线时序、实际功耗和中断并发。移植具体芯片后可在 [主机测试目录](../test/host) 中增加针对寄存器映射的测试，参考 [SC8960x 测试](../test/host/sc8960x_test.c) 和 [管理策略测试](../test/host/management_test.c)。
 
 ### 实板检查清单
 

@@ -18,6 +18,10 @@
 
 #include "hdf_sbuf.h"
 
+/* Shared wire ABI with drivers/peripheral/battery/interfaces/hdi_service.
+ * Keep command IDs, field bits, units and serialization order stable. Append
+ * snapshot extensions and update both repositories and compatibility tests
+ * together. C struct layout is not the wire format. */
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -29,6 +33,32 @@ extern "C" {
 #define HDF_BATTERY_REMAINING_SNAPSHOT_VERSION 4U
 #define HDF_BATTERY_INPUT_LIMITS_SNAPSHOT_VERSION 5U
 #define HDF_BATTERY_DEVICE_SNAPSHOT_VERSION 6U
+
+static inline uint32_t BatterySnapshotVersionAt(size_t index)
+{
+    static const uint32_t versions[] = {
+        HDF_BATTERY_VERSION, HDF_BATTERY_EXTENDED_SNAPSHOT_VERSION,
+        HDF_BATTERY_REMAINING_SNAPSHOT_VERSION, HDF_BATTERY_INPUT_LIMITS_SNAPSHOT_VERSION,
+        HDF_BATTERY_DEVICE_SNAPSHOT_VERSION,
+    };
+    return index < sizeof(versions) / sizeof(versions[0]) ? versions[index] : 0;
+}
+
+static inline bool BatteryWriteSnapshotRequest(struct HdfSBuf *buf)
+{
+    size_t index;
+    uint32_t version;
+    if (buf == NULL) {
+        return false;
+    }
+    for (index = 0; (version = BatterySnapshotVersionAt(index)) != 0; ++index) {
+        if (!HdfSbufWriteUint32(buf, version)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 #define HDF_BATTERY_GET_SNAPSHOT 1
 #define HDF_BATTERY_GET_MANAGEMENT 2
 

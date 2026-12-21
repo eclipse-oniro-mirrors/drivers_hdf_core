@@ -1,0 +1,124 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include "../../../../../../../vendor/revoview/wukong100/hdf_config/khdf/battery/battery.hcs"
+root {
+    module = "management_test";
+    battery_minimal_config {
+        match_attr = "battery_minimal_config";
+        configVersion = 1; deviceId = 1; mode = 0; estimator = 1; publishEstimate = 0;
+        profileVerified = 0; diagnosticIntervalMs = 0;
+        designCapacityMah = 5000; voltageUv = 4200000;
+        chargeCurrentUa = 1500000; inputCurrentUa = 1500000;
+        terminationCurrentUa = 120000; topOffMarginUv = 100000; topOffCurrentUa = 600000;
+        minVoltageUv = 2500000; prechargeVoltageUv = 3000000; prechargeCurrentUa = 120000;
+        rechargeDropUv = 200000; voltageHysteresisUv = 30000;
+        coldDeciC = 0; hotDeciC = 450; temperatureHysteresisDeciC = 20;
+        topOffHoldMs = 30000; prechargeTimeoutMs = 1800000; chargeTimeoutMs = 21600000;
+        sampleMaxAgeMs = 10000; integrationMaxGapMs = 10000; restCurrentUa = 50000;
+        restTimeMs = 300000; restCorrectionIntervalMs = 60000; restCorrectionPermille = 5;
+        displayStepMs = 60000;
+        ocvTable = [3000000, 0, 3600000, 200, 3800000, 500, 4000000, 800, 4200000, 1000];
+    }
+    wrong_gauge { match_attr = "wrong_gauge"; deviceId = 76; role = 0; }
+    sample_only {
+        match_attr = "sample_only";
+        samplingPolicy { policy = "fixed"; defaultIntervalMs = 3500; }
+    }
+    bad_schedule {
+        match_attr = "bad_schedule";
+        samplingPolicy { policy = "missing"; }
+    }
+    custom_schedule {
+        match_attr = "custom_schedule"; configVersion = 2; deviceId = 1;
+        samplingPolicy {
+            policy = "custom"; defaultIntervalMs = 1800;
+            eventMergeMs = 30; eventDebounceMs = 80; maxEventDelayMs = 180;
+            inputRecheckMs = 250; voltageDeltaUv = 5000; maxNotifyIntervalMs = 5000;
+        }
+    }
+    gauge_only {
+        match_attr = "gauge_only"; configVersion = 2; deviceId = 1;
+        samplingPolicy { policy = "adaptive"; dischargingIntervalMs = 4500; }
+    }
+    unsafe_control {
+        match_attr = "unsafe_control"; configVersion = 2; deviceId = 1;
+        chargePolicy { mode = 1; }
+    }
+    no_id { match_attr = "no_id"; role = 0; }
+    zero_id { match_attr = "zero_id"; deviceId = 0; role = 0; }
+    wrong_role { match_attr = "wrong_role"; deviceId = 77; gaugeRef = &root.charger; }
+    duplicate_id { match_attr = "duplicate_id"; deviceId = 3; role = 0; }
+    battery_ump9620_psy_config {
+        match_attr = "battery_ump9620_psy_config";
+        configVersion = 1; deviceId = 10; role = 0; fieldMask = 0x17; pollIntervalMs = 0;
+        supplyName = "sc27xx-fgu"; invertCurrent = 0; capacityScale = 1000;
+    }
+    battery_psy_gauge_config {
+        match_attr = "battery_psy_gauge_config";
+        configVersion = 1; deviceId = 11; role = 0; fieldMask = 0x3f; pollIntervalMs = 0;
+        supplyName = "battery"; invertCurrent = 0;
+    }
+    gauge_test_config {
+        configVersion = 1; fullCapacityMah = 5108;
+        senseResistanceUohm = 4879; internalResistanceUohm = 164000;
+        ocvTable = [3400000, 0, 3800000, 500, 4387000, 1000];
+    }
+    gauge_missing_profile {
+        match_attr = "gauge_missing_profile"; configVersion = 1; fullCapacityMah = 5108;
+    }
+bad_capacity : battery_minimal_config { match_attr="bad_capacity"; designCapacityMah=0; }
+bad_curve : battery_minimal_config { match_attr="bad_curve"; ocvTable=[3000000,0,3000000,1000]; }
+bad_curve_count : battery_minimal_config { match_attr="bad_curve_count"; ocvTable=[3000000,0,4200000]; }
+bad_timer : battery_minimal_config { match_attr="bad_timer"; prechargeTimeoutMs=21600000; }
+bad_temp : battery_minimal_config { match_attr="bad_temp"; hotDeciC=0; }
+bad_mode : battery_minimal_config { match_attr="bad_mode"; mode=2; }
+unverified : battery_minimal_config { match_attr="unverified"; mode=1; }
+control : battery_minimal_config { match_attr="control"; mode=1; profileVerified=1; fullConfirmMs=3250; }
+bad_confirm : battery_minimal_config { match_attr="bad_confirm"; fullConfirmMs=0; }
+bad_confirm_high : battery_minimal_config { match_attr="bad_confirm_high"; fullConfirmMs=60001; }
+schedule : battery_minimal_config { match_attr="schedule"; samplingPolicy { defaultIntervalMs=6000; } }
+bad_short : battery_minimal_config { match_attr="bad_short"; samplingPolicy { defaultIntervalMs=0; } }
+bad_long : battery_minimal_config { match_attr="bad_long"; samplingPolicy { defaultIntervalMs=9000; } }
+bad_retry : battery_minimal_config { match_attr="bad_retry"; samplingPolicy { prepareRetryMs=3000; maxPrepareRetryMs=1000; } }
+bad_event : battery_minimal_config { match_attr="bad_event"; samplingPolicy { eventDebounceMs=1000; maxEventDelayMs=200; } }
+bad_hysteresis : battery_minimal_config { match_attr="bad_hysteresis"; samplingPolicy { policy="adaptive"; capacityHysteresisPercent=90; } }
+bad_threshold : battery_minimal_config { match_attr="bad_threshold"; samplingPolicy { policy="adaptive"; criticalCapacityPercent=15; } }
+negative_temp : battery_minimal_config { match_attr="negative_temp"; coldDeciC=0xffffff9c; }
+bad_type : battery_minimal_config { match_attr="bad_type"; chargeCurrentUa="1500000"; }
+bad_log_interval : battery_minimal_config { match_attr="bad_log_interval"; diagnosticIntervalMs=1; }
+bad_log_type : battery_minimal_config { match_attr="bad_log_type"; diagnosticIntervalMs="10000"; }
+gauge_no_temp : gauge_test_config { match_attr="gauge_no_temp";  }
+gauge_zero_temp : gauge_test_config { match_attr="gauge_zero_temp"; constantTemperatureDeciC=0; }
+gauge_negative_temp : gauge_test_config { match_attr="gauge_negative_temp"; constantTemperatureDeciC=0xffffff9c; }
+gauge_bad_temp : gauge_test_config { match_attr="gauge_bad_temp"; constantTemperatureDeciC="200"; }
+gauge_bad_technology : gauge_test_config { match_attr="gauge_bad_technology"; technology=1; }
+gauge_bad_version : gauge_test_config { match_attr="gauge_bad_version"; configVersion=3; }
+gauge_bad_sense : gauge_test_config { match_attr="gauge_bad_sense"; senseResistanceUohm=0x10000; }
+gauge_bad_internal : gauge_test_config { match_attr="gauge_bad_internal"; internalResistanceUohm=1000001; }
+gauge_bad_ocv_order : gauge_test_config { match_attr="gauge_bad_ocv_order"; ocvTable=[3400000,0,3700000,500,3600000,1000]; }
+gauge_bad_ocv_end : gauge_test_config { match_attr="gauge_bad_ocv_end"; ocvTable=[3400000,0,4387000,990]; }
+gauge_bad_boot_time : gauge_test_config { match_attr="gauge_bad_boot_time"; bootCalibMinOffSeconds="900"; }
+gauge_bad_boot_range : gauge_test_config { match_attr="gauge_bad_boot_range"; bootCalibLowDensityOcvUv=[3800000,3350000]; }
+gauge_bad_boot_range_count : gauge_test_config { match_attr="gauge_bad_boot_range_count"; bootCalibLowDensityOcvUv=[3350000,3800000,4150000]; }
+    gauge_sampling_disabled : fgu {
+        match_attr = "gauge_sampling_disabled";
+        enableSampling = 0; i2cBus = 7; i2cAddress = 0x55; chipId = 0x1234;
+    }
+psy_standard : battery_ump9620_psy_config { match_attr="psy_standard"; capacityScale=100; }
+psy_bad_scale : battery_ump9620_psy_config { match_attr="psy_bad_scale"; capacityScale=10; }
+psy_bad_type : battery_ump9620_psy_config { match_attr="psy_bad_type"; capacityScale="1000"; }
+psy_recursive : battery_ump9620_psy_config { match_attr="psy_recursive"; supplyName="hdf_battery"; }
+}

@@ -188,4 +188,4 @@ cat /sys/class/power_supply/hdf_battery/status
 - 两个方向可按需选择，但 `supplyName` 和 `onlineSupplyName` 禁止设置为 `hdf_battery`，也要排查经过其他聚合电源形成的间接回环。导出模块只应加载一次。
 - `HDF_BATTERY_PSY` 提供整份电池快照的只读兼容视图。SC8960x 自己的 Linux 充电器兼容接口有独立的控制权约束，见 [SC8960x 接入说明](../../driver/charger/sc8960x-charger/SC8960X_PORTING.md)。
 - HDI 走 HDF 服务时，产品还要单独启用 `drivers_peripheral_battery_hdf_backend`。HDI 不需要先导出 Linux 电池。现有 HDF 后端的整包数据要求见 [battery_interface_impl.cpp](../../../../../../peripheral/battery/interfaces/hdi_service/src/battery_interface_impl.cpp)。
-- 这些 HCS 入口用于独立演示。合入产品时复用已有的 host 和管理节点，按实际设备名称和属性修改。不要把模板充电上限、模拟驱动和 `host/linux` 头文件加入实板镜像。
+- 这些 HCS 入口用于独立演示。合入产品时复用已有的 host 和管理节点，按实际设备名称和属性修改。不要把模板充电上限、模拟驱动和 [主机测试桩](../../test/mock/include/linux) 加入实板镜像。

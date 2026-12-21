@@ -215,35 +215,36 @@ static void TestMockEligibility()
     const auto start = Adapter::Clock::now();
     HdfBatteryProvider provider;
     assert(provider.Open() == HDF_SUCCESS);
-    Adapter adapter;
+    auto readControl = [&provider](bool &control) { return provider.ReadControlMode(control); };
+    Adapter adapter(readControl);
     auto data = EmptySlots();
-    assert(adapter.Adapt(data, provider, start) == Source::WAITING);
-    assert(adapter.Adapt(data, provider, start + 4999ms) == Source::WAITING && !data.validMask);
+    assert(adapter.Adapt(data, start) == Source::WAITING);
+    assert(adapter.Adapt(data, start + 4999ms) == Source::WAITING && !data.validMask);
     adapter.Disconnect();
-    assert(adapter.Adapt(data, provider, start + 5s) == Source::WAITING);
+    assert(adapter.Adapt(data, start + 5s) == Source::WAITING);
     failManagement = true;
-    assert(adapter.Adapt(data, provider, start + 10s) == Source::UNAVAILABLE && !data.validMask);
+    assert(adapter.Adapt(data, start + 10s) == Source::UNAVAILABLE && !data.validMask);
     failManagement = false;
-    assert(adapter.Adapt(data, provider, start + 11s) == Source::WAITING);
-    assert(adapter.Adapt(data, provider, start + 16s) == Source::MOCK && data.capacityPercent == 11);
+    assert(adapter.Adapt(data, start + 11s) == Source::WAITING);
+    assert(adapter.Adapt(data, start + 16s) == Source::MOCK && data.capacityPercent == 11);
 
-    Adapter controlled;
+    Adapter controlled(readControl);
     data = EmptySlots();
     managementMode = BATTERY_MANAGEMENT_CONTROL;
-    assert(controlled.Adapt(data, provider, start) == Source::WAITING);
-    assert(controlled.Adapt(data, provider, start + 5s) == Source::UNAVAILABLE && !data.validMask);
+    assert(controlled.Adapt(data, start) == Source::WAITING);
+    assert(controlled.Adapt(data, start + 5s) == Source::UNAVAILABLE && !data.validMask);
     managementMode = BATTERY_MANAGEMENT_OBSERVE;
-    assert(controlled.Adapt(data, provider, start + 20s) == Source::UNAVAILABLE);
+    assert(controlled.Adapt(data, start + 20s) == Source::UNAVAILABLE);
 
-    Adapter physical;
+    Adapter physical(readControl);
     data.devices[BATTERY_CHARGER] = {31, BATTERY_DEVICE_READY, BATTERY_CAP_SAMPLE};
     data.validMask = BATTERY_PLUG | BATTERY_STATUS;
     data.plugged = HDF_BATTERY_PLUG_USB;
-    assert(physical.Adapt(data, provider, start) == Source::HARDWARE);
+    assert(physical.Adapt(data, start) == Source::HARDWARE);
     assert(data.validMask == (BATTERY_PLUG | BATTERY_STATUS) && data.plugged == HDF_BATTERY_PLUG_USB);
     data = EmptySlots();
     physical.Disconnect();
-    assert(physical.Adapt(data, provider, start + 20s) == Source::UNAVAILABLE && !data.validMask);
+    assert(physical.Adapt(data, start + 20s) == Source::UNAVAILABLE && !data.validMask);
     puts("PASS mock eligibility: startup deadline, disconnect, control mode and charger-only protection");
 }
 
@@ -275,10 +276,10 @@ static void TestEmptyDeviceDefaults()
         assert(sample->validMask == BATTERY_V4_FIELDS && BatterySnapshotValid(sample));
         assert(sample->devices[BATTERY_GAUGE].state == BATTERY_DEVICE_EMPTY);
         assert(sample->capacityPercent == 11 && sample->present == 0 && sample->voltageUv == 4123456);
-        assert(sample->currentUa == 1000 && sample->currentAverageUa == 1000 && sample->temperatureDeciC == 222);
-        assert(sample->health == HDF_BATTERY_HEALTH_GOOD && sample->status == HDF_BATTERY_STATUS_CHARGING);
-        assert(sample->plugged == HDF_BATTERY_PLUG_USB && std::string(sample->technology) == "Li-ion");
-        assert(sample->fullCapacityUah == 4000000 && sample->remainingCapacityUah == 4000000);
+        assert(sample->currentUa == 0 && sample->currentAverageUa == 0 && sample->temperatureDeciC == 222);
+        assert(sample->health == HDF_BATTERY_HEALTH_GOOD && sample->status == HDF_BATTERY_STATUS_NOT_CHARGING);
+        assert(sample->plugged == HDF_BATTERY_PLUG_NONE && std::string(sample->technology) == "Li-ion");
+        assert(sample->fullCapacityUah == 4000000 && sample->remainingCapacityUah == 440000);
     }
     {
         std::lock_guard<std::mutex> guard(lock);

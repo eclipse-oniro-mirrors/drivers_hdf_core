@@ -2,7 +2,7 @@
 
 已有 Linux 电池驱动的产品可以先看 [PSY Adapter 接入示例](psy_adapter/README.md)，包含 Linux 双角色导入、混合接入、HDF 快照只读导出三种配置。
 
-这里有两个可以一起运行的 HDF 驱动。充电器演示同步就绪和执行读回，电量计演示延迟准备、单位转换和部分采样。想接入真实芯片，可对照 [充电器与电量计移植指南](../BATTERY_DRIVER_PORTING_GUIDE.md) 逐步替换。
+这里有两个可以一起运行的 HDF 驱动。充电器演示同步就绪和执行读回，电量计演示延迟准备、单位转换和部分采样。想接入真实芯片，可对照 [充电器与电量计移植指南](../doc/BATTERY_DRIVER_PORTING_GUIDE.md) 逐步替换。
 
 **运行范围**　主机程序只访问内存中的虚拟寄存器。它使用框架本身的 HCS 解析、设备注册、管理策略、调度器、服务 Dispatch 和 SBuf 编解码。HDF 加载过程、时钟、工作队列、PM 通知和事件接收端由主机模拟。示例没有接入产品 Kbuild 或板级 HCS，运行时不访问 I2C、PMIC、HDI 进程或 BatteryService。
 

@@ -14,6 +14,7 @@
  */
 
 #include <assert.h>
+#include "host_workqueue.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include "../../adapter/linux/battery_psy_source.c"
@@ -21,7 +22,6 @@
 #include "hcs_parser.h"
 
 static int capacity = 1000, references, notifiers, changes;
-unsigned hostInfoLogs;
 static bool missing, ioError;
 static void *registered;
 static const enum power_supply_property properties[] = {POWER_SUPPLY_PROP_CAPACITY,
@@ -142,12 +142,13 @@ int main(int argc, char **argv)
     assert(BatteryPsySourceInit(&duplicate) == HDF_ERR_DEVICE_BUSY && duplicate.priv == NULL && notifiers == 1);
     assert(BatteryPsyNotifier(&source->notifier, PSY_EVENT_PROP_CHANGED, &gauge) == NOTIFY_OK);
     assert(source->changedWork.pending);
-    BatteryPsyChangedWork(&source->changedWork.work);
+    assert(HostDrainWork() == 1);
     assert(changes == 1);
     source->config.fieldMask = BATTERY_CAPACITY;
     BatteryPsyChangedWork(&source->changedWork.work);
     assert(changes == 2);
     BatteryPsySourceRelease(&device);
+    HostCheckWorkIdle();
     assert(!registered && notifiers == 0 && references == 0);
     free(root); free(blob);
     puts("PASS UMP9620 psy: real config/read/lifecycle, permille normalization, excluded synthetic temperature,");

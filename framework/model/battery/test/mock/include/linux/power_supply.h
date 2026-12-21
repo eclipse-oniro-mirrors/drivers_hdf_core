@@ -17,6 +17,7 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include "device.h"
+#include "notifier.h"
 
 enum power_supply_property {
     POWER_SUPPLY_PROP_CAPACITY, POWER_SUPPLY_PROP_VOLTAGE_NOW, POWER_SUPPLY_PROP_CURRENT_NOW,
@@ -32,7 +33,7 @@ enum {
     POWER_SUPPLY_HEALTH_UNKNOWN = 20, POWER_SUPPLY_HEALTH_GOOD, POWER_SUPPLY_HEALTH_OVERHEAT,
     POWER_SUPPLY_HEALTH_OVERVOLTAGE, POWER_SUPPLY_HEALTH_COLD, POWER_SUPPLY_HEALTH_DEAD,
 };
-enum { POWER_SUPPLY_TYPE_BATTERY, NOTIFY_DONE = 0, NOTIFY_OK = 1, PSY_EVENT_PROP_CHANGED = 1 };
+enum { POWER_SUPPLY_TYPE_BATTERY, PSY_EVENT_PROP_CHANGED = 1 };
 union power_supply_propval { int intval; };
 struct power_supply;
 struct power_supply_desc {
@@ -45,7 +46,6 @@ struct power_supply_desc {
 };
 struct power_supply { const struct power_supply_desc *desc; };
 struct power_supply_config { void *drv_data; };
-struct notifier_block { int (*notifier_call)(struct notifier_block *, unsigned long, void *); };
 
 struct power_supply *power_supply_get_by_name(const char *name);
 void power_supply_put(struct power_supply *psy);

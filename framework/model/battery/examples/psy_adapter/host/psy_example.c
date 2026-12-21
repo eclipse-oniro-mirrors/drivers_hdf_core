@@ -21,15 +21,12 @@
 #include <stdlib.h>
 #include <string.h>
 #include <linux/power_supply.h>
-#include <linux/workqueue.h>
+#include "host_workqueue.h"
 #include "example_host.h"
 #include "../../charger_template/charger_template.h"
 #include "../../fuelgauge_template/fuelgauge_template.h"
 
 static struct notifier_block *listeners[2];
-static struct work_struct *pending[3];
-static struct delayed_work *poll;
-static unsigned long pollDelay;
 static struct device parent;
 static struct power_supply exported;
 static unsigned int references;
@@ -167,68 +164,6 @@ void power_supply_unreg_notifier(struct notifier_block *notifier)
     assert(false);
 }
 
-bool schedule_work(struct work_struct *work)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(pending); ++i) {
-        if (pending[i] == work) {
-            return false;
-        }
-    }
-    for (size_t i = 0; i < ARRAY_SIZE(pending); ++i) {
-        if (!pending[i]) {
-            pending[i] = work;
-            return true;
-        }
-    }
-    abort();
-}
-
-bool cancel_work_sync(struct work_struct *work)
-{
-    for (size_t i = 0; i < ARRAY_SIZE(pending); ++i) {
-        if (pending[i] == work) {
-            pending[i] = NULL;
-            return true;
-        }
-    }
-    return false;
-}
-
-/* Only the mixed scenario has a timer. Fire it explicitly in simulated time. */
-bool schedule_delayed_work(struct delayed_work *item, unsigned long delay)
-{
-    if (!delay) {
-        return schedule_work(&item->work);
-    }
-    assert(!poll);
-    poll = item;
-    pollDelay = delay;
-    return true;
-}
-
-bool cancel_delayed_work_sync(struct delayed_work *item)
-{
-    if (poll == item) {
-        poll = NULL;
-        return true;
-    }
-    return cancel_work_sync(&item->work);
-}
-
-static unsigned int DrainWork(void)
-{
-    unsigned int count = 0;
-    for (size_t i = 0; i < ARRAY_SIZE(pending); ++i) {
-        struct work_struct *work = pending[i];
-        if (work) {
-            pending[i] = NULL;
-            work->func(work);
-            ++count;
-        }
-    }
-    return count;
-}
-
 static void Notify(struct power_supply *supply)
 {
     unsigned int before = propertyReads;
@@ -277,13 +212,11 @@ void power_supply_changed(struct power_supply *psy)
 
 void CheckPsyCleanup(void)
 {
-    assert(!references && !parent.name && !exported.desc && !poll);
+    assert(!references && !parent.name && !exported.desc);
     for (size_t i = 0; i < ARRAY_SIZE(listeners); ++i) {
         assert(!listeners[i]);
     }
-    for (size_t i = 0; i < ARRAY_SIZE(pending); ++i) {
-        assert(!pending[i]);
-    }
+    HostCheckWorkIdle();
 }
 
 static void ImportLinux(struct HdfDeviceObject *manager)
@@ -297,7 +230,7 @@ static void ImportLinux(struct HdfDeviceObject *manager)
     batteryAvailable = true;
     Notify(&battery);
     Notify(&battery);
-    assert(DrainWork() == 2); /* Coalesced once per role. */
+    assert(HostDrainWork() == 2); /* Coalesced once per role. */
     struct BatteryManagementStatus status = Step("Linux battery");
     assert(status.mode == BATTERY_MANAGEMENT_OBSERVE && !status.appliedKnown);
     s = ReadService(manager);
@@ -309,7 +242,7 @@ static void ImportLinux(struct HdfDeviceObject *manager)
 
     usbOnline = 1;
     Notify(&usb);
-    assert(DrainWork() == 1);
+    assert(HostDrainWork() == 1);
     Step("Linux USB online");
     s = ReadService(manager);
     assert(s.plugged == HDF_BATTERY_PLUG_USB && s.status == HDF_BATTERY_STATUS_CHARGING);
@@ -317,7 +250,7 @@ static void ImportLinux(struct HdfDeviceObject *manager)
     missingTemp = true;
     capacity = 0;
     Notify(&battery);
-    assert(DrainWork() == 2);
+    assert(HostDrainWork() == 2);
     Step("missing TEMP");
     s = ReadService(manager);
     assert(s.validMask == (BATTERY_V2_FIELDS & ~BATTERY_TEMPERATURE));
@@ -341,16 +274,15 @@ static void ImportGauge(struct HdfDeviceObject *manager, struct ExampleCharger *
     printf("  Linux FGU 653/1000 -> HDF %d%%, virtual USB limit=%duA\n",
         s.capacityPercent, s.pluggedMaxCurrentUa);
     Notify(&usb); /* This role belongs to the HDF charger. */
-    assert(DrainWork() == 0);
+    assert(HostDrainWork() == 0);
     Notify(&fgu);
-    assert(DrainWork() == 1);
+    assert(HostDrainWork() == 1);
     Step("FGU notification");
-    struct delayed_work *timer = poll;
-    assert(timer && pollDelay == 30000);
-    poll = NULL;
+    struct delayed_work *timer = HostFindTimer(30000);
+    assert(timer);
     unsigned int before = propertyReads;
-    timer->work.func(&timer->work);
-    assert(poll == timer && pollDelay == 30000 && propertyReads == before);
+    HostFireTimer(timer);
+    assert(HostFindTimer(30000) == timer && propertyReads == before);
     Step("FGU poll expiry");
     assert(propertyReads > before && !charger->writes);
 }
@@ -376,7 +308,7 @@ static void ExportHdf(struct HdfDeviceObject *manager, struct ExampleGauge *gaug
     Step("gauge preparing");
     assert(GetExport(POWER_SUPPLY_PROP_CAPACITY, &value) == -ENODATA && value == -1);
     Step("HDF battery");
-    assert(DrainWork() == 1 && notifications == 1);
+    assert(HostDrainWork() == 1 && notifications == 1);
     struct BatterySnapshot s = ReadService(manager);
     unsigned int reads = gauge->reads + charger->reads;
     assert(GetExport(POWER_SUPPLY_PROP_CAPACITY, &value) == 0 && value == s.capacityPercent && value == 65);
@@ -393,7 +325,7 @@ static void ExportHdf(struct HdfDeviceObject *manager, struct ExampleGauge *gaug
     gauge->registers.socPermille = 0;
     assert(BatteryReportEvent(BATTERY_GAUGE, gauge, BATTERY_EVENT_CAPACITY_CHANGED) == HDF_SUCCESS);
     Step("SOC changed");
-    assert(DrainWork() == 1 && notifications == 2);
+    assert(HostDrainWork() == 1 && notifications == 2);
     assert(GetExport(POWER_SUPPLY_PROP_CAPACITY, &value) == 0 && value == 0);
     gauge->registers.present = false;
     Step("cell removed");
@@ -401,10 +333,10 @@ static void ExportHdf(struct HdfDeviceObject *manager, struct ExampleGauge *gaug
     assert(GetExport(POWER_SUPPLY_PROP_CAPACITY, &value) == -ENODATA);
     entry->Release(&bridge);
     assert(!bridge.priv && !power_supply_get_by_name("hdf_battery"));
-    assert(!DrainWork() && notifications == 2);
+    assert(!HostDrainWork() && notifications == 2);
     gauge->registers.present = true;
     Step("bridge released");
-    assert(!DrainWork() && !charger->writes);
+    assert(!HostDrainWork() && !charger->writes);
 }
 
 void RunPsyExample(const char *mode, struct HdfDeviceObject *manager, void *gauge, void *charger)

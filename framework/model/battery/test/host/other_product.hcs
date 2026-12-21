@@ -1,0 +1,97 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+root {
+    module = "other_battery_test";
+    autonomousCell {
+        match_attr = "autonomous_cell"; deviceId = 51; configVersion = 2; chargerRef = &root.charger;
+        chargePolicy {
+            policy = "hardware"; mode = 1; profileVerified = 1;
+            sampleMaxAgeMs = 10000; maxInputVoltageUv = 5500000;
+        }
+    }
+    customCell {
+        match_attr = "custom_cell"; deviceId = 52; configVersion = 2; chargerRef = &root.charger;
+        chargePolicy {
+            policy = "test_policy"; mode = 1; profileVerified = 1; sampleMaxAgeMs = 10000;
+        }
+    }
+    cell {
+        match_attr = "other_battery_no_policy";
+        configVersion = 2; deviceId = 53; batteryName = "Second cell";
+        fullCapacityMah = 1800; internalResistanceUohm = 90000; technology = "Li-ion";
+        ocvTable = [3100000, 0, 3700000, 440, 4200000, 1000];
+        chargerRef = &root.charger;
+    }
+    legacyCell : cell {
+        match_attr = "wukong100_battery"; deviceId = 56;
+    }
+    gaugeOnly {
+        match_attr = "gauge_estimator"; deviceId = 57; configVersion = 2;
+        fullCapacityMah = 1800;
+        ocvTable = [3100000, 0, 3700000, 440, 4200000, 1000];
+        estimatorPolicy {
+            estimator = 1; publishEstimate = 1; displayStepMs = 60000;
+            coldDeciC = 50; hotDeciC = 400;
+            integrationMaxGapMs = 10000; restCurrentUa = 30000;
+            restTimeMs = 300000; restCorrectionIntervalMs = 60000; restCorrectionPermille = 5;
+        }
+    }
+    badEstimator : cell {
+        match_attr = "bad_estimator";
+        estimatorPolicy { estimator = 2; }
+    }
+    legacyCharger : charger {
+        match_attr = "legacy_charger";
+        chargePolicyRef = &root.legacyBattery.chargePolicy;
+    }
+    legacyBattery : cell {
+        match_attr = "legacy_battery";
+        chargerRef = &root.legacyCharger;
+        chargePolicy {
+            policy = "hardware"; mode = 0; profileVerified = 0;
+            estimator = 0; publishEstimate = 1; sampleMaxAgeMs = 7000; maxInputVoltageUv = 5500000;
+        }
+    }
+    conflictingBattery : cell {
+        match_attr = "conflicting_battery"; chargerRef = &root.legacyCharger;
+        chargePolicy { policy = "hardware"; mode = 1; profileVerified = 1;
+            sampleMaxAgeMs = 7000; maxInputVoltageUv = 5500000; }
+    }
+    battery : cell {
+        match_attr = "other_battery";
+        chargePolicy {
+            mode = 1; estimator = 0; publishEstimate = 0; profileVerified = 1;
+            minVoltageUv = 2700000; prechargeVoltageUv = 3100000; prechargeCurrentUa = 100000;
+            terminationCurrentUa = 80000; rechargeDropUv = 150000; topOffMarginUv = 50000;
+            voltageHysteresisUv = 30000; coldDeciC = 50; hotDeciC = 400; temperatureHysteresisDeciC = 20;
+            topOffHoldMs = 15000; prechargeTimeoutMs = 600000; chargeTimeoutMs = 3600000;
+            sampleMaxAgeMs = 10000; integrationMaxGapMs = 10000; restCurrentUa = 30000;
+            restTimeMs = 300000; restCorrectionIntervalMs = 60000; restCorrectionPermille = 5;
+            displayStepMs = 60000;
+        }
+    }
+    fgu {
+        match_attr = "other_gauge"; configVersion = 2; chipName = "MockGauge";
+        deviceId = 54; role = 0;
+        enableSampling = 1; batteryRef = &root.battery;
+    }
+    charger {
+        match_attr = "other_charger"; configVersion = 2; chipName = "MockCharger";
+        deviceId = 55; role = 1;
+        enableSampling = 1;
+        chargeVoltageUv = 4200000; chargeCurrentUa = 900000; inputCurrentUa = 1200000;
+    }
+}

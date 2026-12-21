@@ -2,43 +2,34 @@ menuconfig DRIVERS_HDF_BATTERY
     bool "HDF battery sampling and management framework"
     default n
     help
-      Opt-in battery manager and shared chip operation registry.
-      One gauge and one charger slot, with a shared HDF snapshot service.
-      Management runs in observation mode until a product configuration
-      is loaded. Either or both hardware slots may be empty. Charging control
-      requires control mode, a verified profile and a writable backend.
+      Provide a shared snapshot service for one gauge and one charger.
+      Charging requires control mode, a verified profile and a writable
+      charger backend. Otherwise the framework only monitors the battery.
 
 if DRIVERS_HDF_BATTERY
 
 config DRIVERS_HDF_BATTERY_PSY_SOURCE
     bool "Read existing Linux power_supply properties into HDF"
     depends on POWER_SUPPLY=y
-    depends on !DRIVERS_HDF_BATTERY_MOCK
     default n
     help
-      Read-only source using Linux kernel power_supply APIs, without sysfs I/O.
-      Select gauge and/or charger devices in HCS; keep their Linux drivers enabled.
-      Each HDF role can have only one owner. A psy gauge can coexist with an HDF
-      charger, but do not configure a psy charger and HDF charger together.
+      Read gauge or charger properties from an existing Linux power_supply.
+      Keep its Linux driver enabled and select one source per role in HCS.
 
 config DRIVERS_HDF_BATTERY_UMP9620_FGU
     bool "UMP9620 PMIC fuel gauge through HDF"
     depends on OF && OF_GPIO && SPI=y && REGMAP=y && NVMEM=y
-    depends on !DRIVERS_HDF_BATTERY_MOCK
     default n
     help
-      Use the UMP9620 parent PMIC regmap, eFuse and battery-detect GPIO
-      to sample voltage, current and hardware coulomb count in HDF.
-      Keep the PMIC and its providers enabled. Disable the original FGU
-      DT device and replace the Wukong100 psy gauge node with this gauge.
+      Sample the UMP9620 fuel gauge through its parent PMIC. Keep the
+      PMIC enabled and set the Linux FGU device tree node to disabled.
 
 config DRIVERS_HDF_BATTERY_PSY
     bool "Optional read-only Linux power_supply compatibility bridge"
     depends on POWER_SUPPLY=y
     default n
     help
-      Exposes a battery power_supply using the same HDF chip ops.
-      HDI client communication never needs this option.
+      Export the cached HDF battery snapshot as a read-only Linux power_supply.
 
 config DRIVERS_HDF_BATTERY_SC8960X
     bool "SC8960x charger through HDF I2C (UNISOC P7885)"
@@ -47,33 +38,17 @@ config DRIVERS_HDF_BATTERY_SC8960X
     depends on POWER_SUPPLY=y
     default n
     help
-      HDF service for SC8960x and the UMP962x PMIC regmap, with a Linux
-      power_supply bridge for the Unisoc charger manager. Set
-      managedCharging in sc8960x_config.h to use the HDF charging controller
-      exclusively and skip the compatibility bridge. Disable managedCharging
-      to keep the Linux charger manager in control.
-      Keep the UMP962x PMIC driver enabled and disable the original Linux
-      SC8960x driver. Hardware writes require initializeHardware in
-      sc8960x_config.h and a matching chip ID.
+      Drive the SC8960x through HDF I2C and the UMP962x PMIC regmap.
+      Disable the native Linux SC8960x driver and select a single
+      charging controller in the board configuration.
 
 config DRIVERS_HDF_BATTERY_SC8960X_VBUS
     bool "SC8960x OTG VBUS regulator provider (UNISOC P7885)"
     depends on I2C=y && OF && REGULATOR && GPIOLIB
+    depends on DRIVERS_HDF_BATTERY_SC8960X
     default n
     help
-      Provides the "otg-vbus" regulator that lives on the charger@6b
-      device tree node. The full Linux charger driver
-      (drivers/power/supply/sc8960x-charger.c) is the usual provider of
-      that regulator. Enable this instead when the Linux charger driver
-      is removed: otherwise the USB-PD controller and the USB3 controller
-      wait forever for the regulator, the DP transmitter never probes,
-      DRM card0 is never registered, /dev/dri does not exist and the
-      board stays on the bootloader logo.
-
-      This driver only drives "otg-enable-gpio" and never accesses the
-      charger chip over I2C, so it can coexist with the HDF SC8960x
-      service that owns the chip transfers. It shares the
-      "sc,sc8960x_chg" compatible with the Linux charger driver, so
-      exactly one of the two may be built in.
+      Provide the GPIO-controlled OTG VBUS regulator when the native
+      Linux SC8960x charger driver is disabled.
 
 endif # DRIVERS_HDF_BATTERY

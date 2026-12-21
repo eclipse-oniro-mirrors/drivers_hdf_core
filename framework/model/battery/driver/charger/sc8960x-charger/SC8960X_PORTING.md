@@ -1,42 +1,25 @@
-# SC8960x HDF 独立移植说明（UNISOC P7885）
+# SC8960x HDF 充电器移植说明
 
-> 本文包含早期独立服务的移植范围记录。当前已增加 Linux psy、周期喂狗和 HDF charger 采样接入；当前注册、快照、HCS 配置和验证方式见 [SC8960X_FRAMEWORK_SAMPLING.md](SC8960X_FRAMEWORK_SAMPLING.md)，功能审查见 [SC8960X_HDF_REVIEW.md](SC8960X_HDF_REVIEW.md)。下文“暂未移植”和“后续需要”中的旧描述不能代替当前代码状态。
+SC8960x 通过 [HDF 入口](sc8960x_hdf.c) 注册 `BATTERY_CHARGER`，使用 [芯片核心](sc8960x_core.c) 串行访问 I²C 寄存器。电池管理器读取统一采样结果，HDI 通过 `hdf_battery` 获取快照。`hdf_sc8960x` 是独立的芯片诊断服务。
 
-## 移植范围
+## 编译与资源
 
-该驱动保留自己的 HDF 外设服务，并通过 `BatteryRegister(BATTERY_CHARGER, ...)` 接入电池框架。仓库里的 BQ25890 代码只是 RK3588 移植的 HDF I2C 写法参考，没有复用其芯片配置或板级假设。
+1. 启用 `CONFIG_DRIVERS_HDF_BATTERY`、`CONFIG_DRIVERS_HDF_PLATFORM_I2C` 和 `CONFIG_DRIVERS_HDF_BATTERY_SC8960X`，检查 I2C、REGMAP、OF、POWER_SUPPLY 依赖及平台 I²C 控制器的加载顺序。
+2. 在产品 HCS 配置 `HDF_CHARGER_SC8960X`，让 `deviceMatchAttr` 与 `charger.match_attr` 匹配。为设备分配唯一非零 ID，设置 `role = 1`，并从电池档案用 `chargerRef` 引用它。见 [移植指南](../../../doc/BATTERY_DRIVER_PORTING_GUIDE.md)。
+3. Wukong100 使用 I²C6 和七位地址 `0x6b`。在 [芯片配置](sc8960x_config.h) 与 HCS 中核对 ID 掩码和匹配值。在 [平台配置](../../../adapter/linux/sc8960x_platform_config.h) 核对 PMIC syscon、寄存器偏移、充电禁止位极性及 Type-C、USB PHY 资源。
+4. 停用 Linux 原生 SC8960x 驱动，保留父 PMIC 及 regmap。若 USB 控制器依赖芯片节点提供的 `otg-vbus`，可启用 `CONFIG_DRIVERS_HDF_BATTERY_SC8960X_VBUS`。参见 [设备树配置](../../../doc/BATTERY_HDF_DTS_HCS_MIGRATION.md)。
 
-Linux 参考驱动为 `patchfile/drivers/power/supply/sc8960x-charger.c`。当前 P7885 overlay 包含 `revodts/revo_cfg/fast_charge-sc8960x.dtsi`，其中 charger 位于 I2C6、7 位地址 `0x6b`。原驱动还借用 UMP962x PMIC 的 regmap：syscon 的 `reg[1]` 是 charger-detect，`reg[2]` 是 charger-disable；P7885 UMP9620 DTS 中对应 `0x23a0` 和 `0x2398`，disable mask 为 bit 0。HDF 驱动也借用该 regmap，不负责创建或销毁它。
+## 控制归属
 
-## 已移植
+- `managedCharging = true` 时由 HDF 策略管理。先以 `mode = 0` 观察，检查输入方向、状态和量测。确认电池档案、板级限值和独立保护后再评估控制模式。托管模式下诊断服务拒绝命令 4 至 7。
+- `managedCharging = false` 时由 Linux 充电管理器经兼容的 `power_supply` 控制。核对 `initializeHardware` 设置并保证只有一个写入方。
+- 写入前检查芯片身份。使能时回读充电芯片和 PMIC 开关，停充保留系统供电路径。平台负责看门狗调度和休眠恢复。
 
-- SC8960x 寄存器读和掩码更新，通过 HDF I2C manager 访问，并由 OSAL mutex 串行化。
-- REG0B 芯片寄存器读取；写模式可配置 ID mask/value，在任何寄存器写入前核对芯片 ID。
-- 查找 P7885 UMP962x syscon 并借用 PMIC regmap，读取 charger-detect、控制 PMIC 侧充电使能。
-- 状态/故障/DPM 原始寄存器读取，IINLIM、ICHG、VREG、VINDPM、OVP selector、终止电流读写，充电开关、HIZ power-path 控制和 watchdog reset 位操作。
-- 可选硬件初始化：停止充电、关闭 OTG 和 watchdog timer、配置限值、关闭 BATFET reset 和自动 DPDM、按 HCS 设置 NTC。初始化后保持充电关闭，不执行芯片复位。
-- HDF Bind/Init/Release、服务命令分发、参数校验和错误清理。
-- 提供 P7885 opt-in HCS 示例。`initializeHardware=0` 是默认值，启动只读取芯片寄存器和 PMIC regmap，不改硬件配置。
+## 采样与诊断
 
-在 `DRIVERS_HDF_BATTERY` 菜单下按需开启 `DRIVERS_HDF_BATTERY_SC8960X` 和 `DRIVERS_HDF_BATTERY_SC8960X_VBUS`。
+USB 输入类型由平台识别，限流同时受输入源与板级上限约束。区分 Type-C 接入、VBUS 有效和芯片实际充电阶段。CDP 带载出现 VINDPM 且充电停滞时，驱动可将本次连接的上限降低到 500 mA。降额后仍丢失 VBUS 时抑制充电，确认拔线后重新识别。
 
-## 暂未移植
-
-- Linux `power_supply` 属性和回调、`sc27xx-fgu` 电池存在检测及电池信息读取。
-- extcon、Type-C、PD、BC1.2、充电器类型/协商电流、无线充电和 charger-manager 命令。
-- regulator OTG、OTG GPIO、GPIO IRQ、唤醒 alarm、PM suspend/resume、sysfs 寄存器 dump 和 Linux workqueue。
-- watchdog 自动启用/周期喂狗和电流渐进调整。目前只提供 watchdog reset 位操作，初始化会关闭 watchdog timer。
-- HDF charger role 注册、manager 轮询/事件、兼容 `power_supply` 和标准 HDI 命令。
-
-REG09 连读两次，分别返回可能清除锁存状态的首次读取和当前故障读取。状态和充电状态寄存器以原始值返回；`chargeEnabled` 是 IC CHG 位与 PMIC disable 位的组合，不是实测充电状态，也不推断电池存在或充电器类型。
-
-## 编译和配置
-
-充电驱动需要 `DRIVERS_HDF=y`、`DRIVERS_HDF_BATTERY=y`、`DRIVERS_HDF_PLATFORM_I2C=y`、对应的平台 I2C manager、`I2C=y`、`REGMAP=y`、`OF=y`、`POWER_SUPPLY=y` 及 `DRIVERS_HDF_BATTERY_SC8960X=y`。
-
-示例是 `sc8960x_example.hcs`，没有加入产品 HCS。启用前必须停用 Linux `sc8960x_charger`，避免 HDF 与 Linux 同时访问 I2C6/`0x6b`；同时保留 UMP962x PMIC driver，使 PMIC regmap 可用。HCS 的电池电压和终止电流参考当前 P7885 overlay，写模式前仍须核实完整的板级限值和芯片料号。
-
-默认 `initializeHardware=0` 只做发现。写模式需将其改为 `1`，并根据确切 SC8960x 型号的数据手册填写非零 `idMask`/匹配的 `idValue`。示例 ID mask 为 0，因此不会允许任何写命令。
+普通采样读取 REG00、REG01、REG08、REG0A 和 PMIC 状态。健康回调使用本轮 REG0A 的输入过压位。诊断读取 REG09 会消耗故障锁存，避免在周期采样中反复调用 `GET_STATE`。`chargeEnabled` 反映使能开关，实际充电阶段和净电池电流应分别核对。
 
 ## HDF 服务命令
 
@@ -52,19 +35,8 @@ REG09 连读两次，分别返回可能清除锁存状态的首次读取和当�
 | `SC8960X_SET_POWER_PATH` (6) | uint32 0/1 | 无 |
 | `SC8960X_FEED_WATCHDOG` (7) | 无 | 无 |
 
-没有任意寄存器写命令。只读初始化时写操作返回 `HDF_ERR_NOT_SUPPORT`。`SET_LIMITS` 会先停止充电，调用者检查限值后需要显式重新开启充电。运行时电流、电压、OVP 和终止电流不能超过 HCS 配置上限。多寄存器更新失败时，已写入的前序寄存器不会事务回滚；驱动会尽力停止充电并关闭后续写入，重新初始化成功后才恢复写操作。
+## 限值和验证
 
-## 换算与注意事项
+托管计划的 IINLIM、ICHG、VREG 和 VINDPM 分别按 100 mA、60 mA、32 mV 和 100 mV 步进量化。请求低于硬件可编程范围时应停充。输入电流还需供给系统负载，电池净电流可能与充电电流设定值不同。
 
-Linux 源码在 VREG 边界处把 `4440` 转成 `0x2e`，但 REG04 只有 5 位；在 3500..3855mV 范围也可能出现低于 3856mV 的无符号减法。本移植拒绝超出配置范围的 VREG，并按 32mV 步进向下取整。IINLIM、ICHG、VINDPM 分别按 100mA、60mA、100mV 步进向下取整；例如配置 1A ICHG 实际写入 960mA，配置 4.34V VINDPM 实际写入 4.3V。终止电流保留源代码在大于等于 480mA 时写 code 8 的特殊处理，但 HCS 请求范围限制在 60..480mA。换算和特殊边界都需要对照确切 SC8960x datasheet 并真机寄存器读回确认。初始化不做芯片 reset。
-
-## 后续需要
-
-- 确认 SC8960x 完整料号、REG0B PN/revision 位以及可用的 `idMask`/`idValue`。
-- 真机确认 P7885 的 I2C6/`0x6b` 走线、UMP962x syscon parent/regmap、disable 极性与 bit mask。
-- 核实产品允许的充电电流、电压、终止电流、VINDPM、OVP 和 NTC 策略；当前示例值不能替代硬件验证。
-- 确认 HDF I2C manager 能打开 bus 6，且 UMP962x PMIC driver 在 HDF SC8960x Init 前已提供 regmap。
-- 停用 Linux charger 后在真机验证寄存器读写、PMIC disable 极性、插拔、过压/过热故障和 watchdog 行为。
-- 电池框架接口稳定后，再补 battery role 注册、状态采样/事件、充电策略和 HDI 对接；当前没有自动采样。
-
-本次没有启用产品 HCS、停用 Linux charger 或执行 P7885 真机测试。
+在电池模块目录运行 `python3 test/host/run.py --module scapi --module charger`。测试覆盖硬件识别、寄存器量化、单次采样、输入异常、写入失败、执行读回和休眠。兼容接口的特殊编码见 [测试说明](../../../test/README.md)。实板需按具体料号验证输入和充电限值、故障响应、看门狗及温度保护。

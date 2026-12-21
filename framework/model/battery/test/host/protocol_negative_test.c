@@ -129,6 +129,29 @@ static void TestVersionPrefixes(void)
     StopService();
 }
 
+static void TestPrefixCompatibility(void)
+{
+    struct HdfSBuf *buf = Buffer();
+    /* Independent wire constants catch accidental renumbering in both peers. */
+    assert(!BatteryWriteSnapshotRequest(NULL));
+    assert(BatteryWriteSnapshotRequest(buf));
+    assert(HdfSbufGetDataSize(buf) == sizeof(versions));
+    for (size_t i = 0; i < sizeof(versions) / sizeof(versions[0]); ++i) {
+        uint32_t version;
+        assert(HdfSbufReadUint32(buf, &version) && version == versions[i]);
+    }
+    HdfSbufFlush(buf);
+    StartService(true);
+    assert(BatteryWriteSnapshotRequest(buf) && HdfSbufWriteUint32(buf, 7));
+    struct HdfSBuf *reply = Buffer();
+    assert(Dispatch(HDF_BATTERY_GET_SNAPSHOT, buf, reply) == HDF_SUCCESS);
+    uint32_t version;
+    assert(HdfSbufReadUint32(reply, &version) && version == 6);
+    HdfSbufRecycle(reply);
+    HdfSbufRecycle(buf);
+    StopService();
+}
+
 static void TestInvalidPrefixWord(void)
 {
     StartService(true);
@@ -506,6 +529,7 @@ static void TestOversizeTechnology(void)
 }
 
 const struct NativeTest protocolTests[] = {
+    {"protocol.PrefixCompatibility", TestPrefixCompatibility},
     {"protocol.OversizeTechnology", TestOversizeTechnology},
     {"protocol.DispatchArguments", TestDispatchArguments},
     {"protocol.VersionPrefixes", TestVersionPrefixes},

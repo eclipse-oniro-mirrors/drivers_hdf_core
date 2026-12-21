@@ -14,7 +14,6 @@
  */
 
 /* One real driver and manager per process. No persistent fixture state between tests. */
-#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,10 +25,6 @@
 
 static struct DeviceResourceNode *root;
 static struct HdfDeviceObject gauge;
-static pthread_mutex_t locks[] = {
-    PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER,
-    PTHREAD_MUTEX_INITIALIZER, PTHREAD_MUTEX_INITIALIZER,
-};
 uint64_t nowMs = 1000;
 static unsigned int queued;
 static bool failNextCalloc;
@@ -50,16 +45,6 @@ void FailNextCalloc(void)
 {
     assert(!failNextCalloc);
     failNextCalloc = true;
-}
-
-void BatteryPlatformLock(enum BatteryPlatformLock lock)
-{
-    assert(pthread_mutex_lock(&locks[lock]) == 0);
-}
-
-void BatteryPlatformUnlock(enum BatteryPlatformLock lock)
-{
-    assert(pthread_mutex_unlock(&locks[lock]) == 0);
 }
 
 uint64_t BatteryPlatformNowMs(void)

@@ -14,11 +14,13 @@
  */
 
 /* Linux mechanisms for the battery module; policy lives in src/. */
+#include <linux/atomic.h>
 #include <linux/mutex.h>
 #include <linux/jiffies.h>
 #include <linux/ktime.h>
 #include <linux/suspend.h>
 #include <linux/timekeeping.h>
+#include <linux/wait.h>
 #include <linux/workqueue.h>
 #include "battery_platform.h"
 #include "hdf_battery_manager.h"
@@ -28,6 +30,8 @@ static DEFINE_MUTEX(g_snapshotLock);
 static DEFINE_MUTEX(g_serviceLock);
 static DEFINE_MUTEX(g_gaugeLock);
 static DEFINE_MUTEX(g_chargerLock);
+static atomic_t g_observerCalls = ATOMIC_INIT(0);
+static DECLARE_WAIT_QUEUE_HEAD(g_observerIdle);
 
 static struct mutex *BatteryLinuxLock(enum BatteryPlatformLock lock)
 {
@@ -49,6 +53,23 @@ void BatteryPlatformLock(enum BatteryPlatformLock lock)
 void BatteryPlatformUnlock(enum BatteryPlatformLock lock)
 {
     mutex_unlock(BatteryLinuxLock(lock));
+}
+
+void BatteryPlatformObserverEnter(void)
+{
+    atomic_inc(&g_observerCalls);
+}
+
+void BatteryPlatformObserverLeave(void)
+{
+    if (atomic_dec_and_test(&g_observerCalls)) {
+        wake_up_all(&g_observerIdle);
+    }
+}
+
+void BatteryPlatformObserverDrain(void)
+{
+    wait_event(g_observerIdle, atomic_read(&g_observerCalls) == 0);
 }
 
 uint64_t BatteryPlatformNowMs(void)

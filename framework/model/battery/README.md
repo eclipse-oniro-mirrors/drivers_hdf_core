@@ -1,11 +1,11 @@
 # HDF 电池框架
 
-接入新芯片可先运行 [充电器和电量计示例](examples/README.md)，再按 [驱动移植指南](BATTERY_DRIVER_PORTING_GUIDE.md) 完成 HCS 绑定、构建、回调实现和实板验收。示例在主机上使用虚拟寄存器，独立于产品配置。
+接入新芯片可先运行 [充电器和电量计示例](examples/README.md)，再按 [驱动移植指南](doc/BATTERY_DRIVER_PORTING_GUIDE.md) 完成 HCS 绑定、构建、回调实现和实板验收。示例在主机上使用虚拟寄存器，独立于产品配置。
 
 本模块提供芯片注册、每类一个固定 slot、周期采样和 HDF 电池快照服务。
-电量计和充电芯片使用 HDF I2C/OSAL 接口；Linux power_supply 桥接是可选适配。
+SC8960x 通过 HDF I2C 访问，UMP9620 通过父 PMIC 的 regmap 访问。Linux power_supply 桥接按需启用。
 
-独立管理包含电池档案/OCV、自有 SOC 估算、充电状态机和执行后端接口。展锐适配范围是 SC8960x + UMP9620；RK817、BQ25890、CW2015 仅为 RK3568 参考。
+独立管理包含电池档案、OCV、SOC 估算、充电状态机和执行后端接口。板级集成见 [设备树与 HCS 迁移](doc/BATTERY_HDF_DTS_HCS_MIGRATION.md) 和 [HDI 设备访问](doc/BATTERY_HDF_HDI_DEVICE_ACCESS.md)。
 
 Wukong100 产品 HCS 使用控制模式（`mode = 1`）、5108 mAh/21 点 OCV 档案和每十秒诊断日志。管理器通过 `battery.chargerRef` 找到 `charger.chargePolicy`，与芯片驱动读取同一份策略。托管 SC8960x 在观察模式（`mode = 0`）只注册只读后端，不初始化充电寄存器。
 
@@ -123,7 +123,7 @@ static const struct BatterySamplingPolicyOps g_productOps = {
 
 ## 目录与职责
 
-模块之间的采样、充电控制和 HDI 调用关系见 [HDF 电池框架模块关系](设计文档/Battery_HDF_模块关系.md)。
+驱动向管理器注册采样和可选控制回调。管理器合并样本、执行策略并发布快照，HDI 从服务读取快照。
 
 ```text
 battery/
@@ -143,7 +143,9 @@ battery/
 ├── driver/
 │   ├── charger/                     SC8960x 驱动和私有配置
 │   └── fuelgauge/                   UMP9620 驱动和私有配置
-└── test/host/                       模拟 I2C/OSAL 和 HDF 传输回归测试
+├── doc/                             移植、板级配置和设备访问说明
+├── examples/                        驱动模板与 PSY 接入示例
+└── test/                            主机回归测试和测试专用 Mock
 ```
 
 `drivers/hdf_core/adapter/khdf/linux/model/battery` 仅保留 Kconfig/Makefile 接入，
@@ -185,7 +187,7 @@ Wukong100 的 `battery`、`fgu`、`charger` 分别使用 1、2、3。产品配�
 
 每个角色由一个提供者占用。服务的整份快照和单字段 IPC 都读取共享缓存。轮询、充电策略、快照提交分别由平台工作队列、BatteryExpansion 和 manager 协调。接口的单位、有效位和锁约定见 [驱动回调](include/hdf_battery_device.h) · [框架接口](include/hdf_battery_manager.h) · [快照协议](include/protocol/hdf_battery_protocol.h)。
 
-HDI 的电池头文件搜索范围限定为 `include/protocol`。管理模式由共享协议定义，客户端通过 `BatteryReadControlMode()` 校验应答中的版本和模式。充电策略、调度器和完整管理状态留在驱动内部。
+HDI 的电池头文件搜索范围限定为 `include/protocol`。客户端通过 `BatteryWriteSnapshotRequest()` 写入版本前缀，通过 `BatteryReadControlMode()` 校验应答中的版本和模式。充电策略、调度器和完整管理状态留在驱动内部。跨仓变更要求见 [协议兼容与发布](doc/BATTERY_HDF_HDI_DEVICE_ACCESS.md#协议兼容与发布)。
 
 可调芯片回报实际充电电压、充电电流、输入限流和使能。`programmableLimits` 声明可回读的预充电流、终止电流和重充压降。策略按需请求这些值，未请求或未声明的项在 `applied` 中记为 0。
 
@@ -232,16 +234,12 @@ chargePolicy {
 | HDF 服务名 | `hdf_battery` |
 | 协议 | `HDF_BATTERY_VERSION = 2`，快照仍按字段编码 |
 | 框架 Kconfig | `CONFIG_DRIVERS_HDF_BATTERY` |
-| 可选实现 | `CONFIG_DRIVERS_HDF_BATTERY_MOCK` / `_SGM41528` / `_CW2015` / `_BQ25890` |
-| Linux 桥接 | `CONFIG_DRIVERS_HDF_BATTERY_PSY_SOURCE` / `_PSY` |
-| GN 开关 | `drivers_peripheral_battery_hdf_client` / `drivers_peripheral_battery_hdf_backend` |
+| 电量计 | `CONFIG_DRIVERS_HDF_BATTERY_UMP9620_FGU` |
+| 充电器及 OTG 供电 | `CONFIG_DRIVERS_HDF_BATTERY_SC8960X` / `CONFIG_DRIVERS_HDF_BATTERY_SC8960X_VBUS` |
+| Linux 桥接 | `CONFIG_DRIVERS_HDF_BATTERY_PSY_SOURCE` / `CONFIG_DRIVERS_HDF_BATTERY_PSY` |
+| GN 开关 | `drivers_peripheral_battery_hdf_backend` |
 | HDI 传输命名空间 | `OHOS::HDI::Battery::Hdf` |
-| 产品选择文件 | `vendor/hihope/rk3568/hdf_config/khdf/battery/battery_config.hcs` |
-
-这些名称替换了开发阶段的命名，旧服务名、旧 Kconfig/GN 开关不提供别名。
-内核、HDI 和产品配置需要同步使用新名称；重新生成旧构建目录的配置后再编译。
-本次保持线协议字段顺序、版本号和 HDI 标准接口不变，所有功能开关仍默认关闭。
-HCS 与 C++ 的语言关键字 `template` 保留。
+| 产品配置示例 | `vendor/revoview/wukong100/hdf_config/khdf/battery/battery.hcs` |
 
 ## 用户态充电限值
 
@@ -280,7 +278,9 @@ HDF 路径通过 `HDF_BATTERY_UPDATE_HDI_LIMITS`（20）提交一批增量限制
 
 ## HDI 无外设兼容
 
-HDI 后端内置自动适配，无需 HCS 开关或产品回调。首次读取到 V6 双空槽且无有效字段时开始等待，期间每秒复查，主动查询返回 `HDF_ERR_DEVICE_BUSY`。连续 5 秒后，只有现有管理接口明确返回观察模式才生成内存 Mock（电量 11%、不在位、USB 在线、充电中）。等待结束即使内核序列号不变也会触发首次推送。
+空板默认数据由用户态 [HdfBatteryDataAdapter](../../../../peripheral/battery/interfaces/hdi_service/src/hdf_battery_data_adapter.cpp) 合成，内核保留真实槽位状态和有效字段。[Mock 驱动](test/mock/battery_mock.c) 仅由主机测试链接，用于验证注册和失败回滚，不进入产品镜像，也无需产品 HCS 节点。
+
+HDI 后端内置自动适配，无需 HCS 开关或产品回调。首次读取到 V6 双空槽且无有效字段时开始等待，期间每秒复查，主动查询返回 `HDF_ERR_DEVICE_BUSY`。连续 5 秒后，只有现有管理接口明确返回观察模式才生成内存 Mock（电量 11%、不在位、未插电、未充电）。等待结束即使内核序列号不变也会触发首次推送。
 
 通信中断会重置等待时间。后端实例一旦看到真实设备、真实数据或确认托管控制模式，后续即使设备注销或服务重连也不会退回 Mock。双空槽只说明没有已注册的驱动，不能由此确认物理电池不存在。观察模式下两个驱动均未能注册时仍可能满足自动模拟条件。
 
@@ -306,27 +306,19 @@ DeviceManager 不负责服务对象、快照字段分配或采样周期。
 快照发布和查询使用独立 SNAPSHOT 锁，读取快照不会等待芯片 I2C 事务完成。
 注销等待在途采样结束后清除对应样本，避免已移除设备的数据被延迟发布。
 驱动回调不得注册/注销设备；驱动释放时也不能持有芯片锁等待注销。
-服务及兼容 observer 的生命周期使用 SERVICE 锁；observer 只能排队，不能重入服务注册接口。
+SERVICE 锁保护服务对象及观察者注册信息。发布通知时在锁内取得观察者引用，释放锁后执行回调。回调可能并发进入，应只排队工作，禁止在回调内同步注销自身。`BatteryClearObserver()` 会停止分发新回调，等待该观察者的在途回调全部退出。随后调用者还需同步取消已排队的工作，才能释放上下文。
+
+当 HDF 服务已挂载时，通知是否成功由 HDF 事件投递结果决定。即使本地观察者已排队，投递失败仍需重试。没有挂载服务时，成功调用本地观察者即可完成通知。
 
 ## 配置与验证
 
-统一入口依次执行管理与配置、SC8960x、HDI 传输三组主机测试：
+在 OpenHarmony 源码根目录运行 [主机测试](test/README.md)。`core` 使用独立测试配置，全量运行还覆盖产品 HCS、芯片驱动、示例及 HDI 传输。
 
 ```sh
+python3 drivers/hdf_core/framework/model/battery/test/host/run.py --module core
 python3 drivers/hdf_core/framework/model/battery/test/host/run.py
 ```
 
 主机测试使用真实 HCS 编译/解析器、驱动、SBuf 和用户态传输代码，模拟 I2C、时间、PM 与调度。
 覆盖注册冲突、配置绑定、快照编码、样本失效、传输重连、设备离线与无电池处理。
 配置片段和 Kbuild 源文件路径也参与验证。
-
-## 后续工作
-
-- 已确定的目标模型为固定设备类型 slot、驱动自报属性枚举、统一 getProperty/setProperty。
-  本次只整理目录、职责与名称，尚未把现有 `read` 快照回调迁移到该属性模型。
-- 服务发事件及调用兼容 observer 时仍持有 SERVICE 锁，需要继续遵守仅排队的回调契约。
-- power_supply source 仍保留独立的可配置轮询，建议设为 0，由框架调度器统一采样。
-- 产品 `device_info.hcs` 的原有节点嵌套和非本板示例配置问题仍需处理；整产品 HCS 尚未验证通过。
-- BQ 的 Linux USB/PD/OTG 事件适配、IRQ、HDI 写接口和 RK809 温度兼容仍未实现。
-
-原始评审保存在 [BATTERY_HDF_REVIEW.md](BATTERY_HDF_REVIEW.md)，保留当时的名称与路径用于历史对照。

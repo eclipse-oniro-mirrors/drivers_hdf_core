@@ -22,6 +22,7 @@
 #include "battery_platform.c"
 #include "battery_device_manager.c"
 #include "hdf_battery_manager.c"
+#undef HDF_LOG_TAG
 #include "hdf_battery_service.c"
 #undef HDF_LOG_TAG
 #include "sc8960x_core.c"
@@ -40,7 +41,6 @@ static int statusReads, pmicReads;
 static int failAt, failPmicRead, failPsy, psyRegistrations;
 static bool ignoreChargeEnable;
 static struct Sc8960x *psyChip;
-int hostQueueCount;
 struct Sc8960xPmic { uint32_t disabled; };
 
 #ifdef SC8960X_TYPEC_EXTCON
@@ -246,7 +246,7 @@ int32_t HdfDeviceSendEvent(const struct HdfDeviceObject *device, uint32_t id, co
 }
 static void Sample(void)
 {
-    g_sampleWork.pending = false;
+    (void)cancel_delayed_work_sync(&g_sampleWork);
     g_sampleWork.work.func(&g_sampleWork.work);
 }
 static struct BatterySnapshot gaugeSample = {.validMask = BATTERY_GAUGE_FIELDS, .capacityPercent = 53,
@@ -1075,7 +1075,7 @@ static void TestSuspendCharging(struct Sc8960x *chip)
         Sample();
         assert(transfers == beforeTransfers && regs[SC_TIMER] == timer);
         failAt = 0;
-        g_sampleWork.pending = false;
+        (void)cancel_delayed_work_sync(&g_sampleWork);
         assert(NotifyPm(PM_POST_SUSPEND) == NOTIFY_OK && g_sampleWork.pending);
         assert(!chip->watchdogSuspended && chip->watchdog->work.pending && regs[SC_TIMER] == timer);
         assert(BatteryGetSnapshot(&snapshot) == HDF_ERR_NOT_SUPPORT);
@@ -1088,14 +1088,14 @@ static void TestSuspendCharging(struct Sc8960x *chip)
     assert(regs[SC_POWER] == power && pmicWrites == beforePmic && !chip->pmic->disabled);
     nowMs += 30000;
     beforeTransfers = transfers;
-    g_sampleWork.pending = false;
+    (void)cancel_delayed_work_sync(&g_sampleWork);
     BatteryChanged();
     Sample();
     assert(transfers == beforeTransfers);
     assert(BatteryGetSnapshot(&snapshot) == HDF_ERR_TIMEOUT);
 
     failAt = transfers + 1; /* First resume attempt cannot read the timer. */
-    g_sampleWork.pending = false;
+    (void)cancel_delayed_work_sync(&g_sampleWork);
     assert(NotifyPm(PM_POST_SUSPEND) == NOTIFY_OK && g_sampleWork.pending);
     assert(chip->watchdogSuspended && !chip->watchdog->work.pending);
     failAt = transfers + 1; /* First sample retries resume and keeps gauge data on failure. */

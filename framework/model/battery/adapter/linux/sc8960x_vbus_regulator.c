@@ -14,37 +14,9 @@
  */
 
 /*
- * Minimal OTG VBUS regulator provider for the SC8960x charger.
- *
- * Why this file exists
- * --------------------
- * The "otg-vbus" regulator lives on the charger@6b device tree node and is
- * provided by the full Linux charger driver (drivers/power/supply/sc8960x-charger.c,
- * sc8960x_charger_register_vbus_regulator()).  It is the ONLY provider of that
- * regulator, and both the USB-PD controller (pmic_pd) and the USB3 controller
- * take it as their "vbus-supply".
- *
- * Removing the charger driver therefore breaks the deferred-probe chain:
- *
- *   otg-vbus  ->  64400000.spi:pmic@0:pd@e00  ->  31890000.dptx  ->  DRM card0
- *
- * and "drm_dev_register()" is never reached, so /dev/dri never appears, the
- * composer cannot open the DRM device, RenderService ends up with zero display
- * clients and the boot animation waits forever for a screen.  The visible
- * symptom is the board sitting on the bootloader logo.
- *
- * What this driver does
- * ---------------------
- * It binds to the same I2C node and registers the same regulator, but it only
- * drives the "otg-enable-gpio" - exactly what the original driver does when
- * SC8960X_USE_GPIO_DCDC_CONTROL is 1 (which it is on this platform).  It never
- * transfers anything on the I2C bus, so it does not conflict with the HDF
- * SC8960x service that owns the chip transfers.
- *
- * NOTE: this driver and the original Linux charger driver share the
- * "sc,sc8960x_chg" compatible, so they can NOT be built in at the same time.
- * The i2c core binds whichever driver registered first, which is not
- * something to rely on.  Keep exactly one of them.
+ * Provide otg-vbus for USB consumers using only the OTG enable GPIO.
+ * The native Linux charger binds the same I2C node and supplies its own
+ * regulator. Select only one provider. HDF owns the chip transfers.
  */
 
 #include <linux/gpio/consumer.h>
