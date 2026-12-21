@@ -664,7 +664,7 @@ struct HdfMac80211BaseOps {
      *
      * @param ifName Indicates the pointer to the network interface name.
      * @param cmdId Indicates the command identity document.
-     * @param paramBuf Indicates the parameter send to driver.
+     * @param paramBuf Indicates the paramter send to driver.
      * @param paramBufLen Indicates the length of parameter.
      *
      * @return Returns <b>0</b> if  Send ioctl command successful; returns a negative value otherwise.
