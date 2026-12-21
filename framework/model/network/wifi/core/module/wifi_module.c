@@ -93,7 +93,7 @@ int16_t InitWifiModule(struct WifiModule *module, const struct HdfConfigWlanModu
         HDF_LOGE("%s: module int error ret=%d", __func__, ret);
         return HDF_FAILURE;
     }
-    HDF_LOGD("%s:hdf wifi module init succ", __func__);
+    HDF_LOGD("%s:hdf wifi module init success", __func__);
     return HDF_SUCCESS;
 }
 

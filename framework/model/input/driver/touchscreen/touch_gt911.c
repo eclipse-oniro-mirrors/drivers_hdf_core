@@ -408,7 +408,7 @@ static int32_t HdfGoodixChipInit(struct HdfDeviceObject *device)
     if (RegisterTouchChipDevice(chipDev) != HDF_SUCCESS) {
         goto EXIT1;
     }
-    HDF_LOGI("%s: exit succ, chipName = %s", __func__, chipCfg->chipName);
+    HDF_LOGI("%s: exit success, chipName = %s", __func__, chipCfg->chipName);
     return HDF_SUCCESS;
 
 EXIT1:

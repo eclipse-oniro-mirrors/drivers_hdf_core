@@ -53,7 +53,7 @@ struct WatchdogMethod g_WatchdogCntlrMethod = {
 static int InitWatchdogDeviceInfo(const WatchdogDeviceInfo *watchdogdeviceinfo)
 {
     if (watchdogdeviceinfo == NULL) {
-        HDF_LOGE("%s: invaild parameter\r\n", __func__);
+        HDF_LOGE("%s: invalid parameter\r\n", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
     return HDF_SUCCESS;

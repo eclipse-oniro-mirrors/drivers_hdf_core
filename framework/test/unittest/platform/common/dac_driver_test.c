@@ -32,7 +32,7 @@ static int32_t DacTestDispatch(struct HdfDeviceIoClient *client, int cmd, struct
             return HDF_ERR_IO;
         }
     } else {
-        HDF_LOGE("DacTestDispatch: cmd %d is not support!", cmd);
+        HDF_LOGE("DacTestDispatch: cmd %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 

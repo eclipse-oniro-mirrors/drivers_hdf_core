@@ -31,7 +31,7 @@ static int32_t WatchdogTestDispatch(struct HdfDeviceIoClient *client, int cmd,
             return HDF_ERR_IO;
         }
     } else {
-        HDF_LOGE("WatchdogTestDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("WatchdogTestDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 

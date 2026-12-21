@@ -752,7 +752,7 @@ static int32_t StreamTransferMmapRead(const struct AudioCard *audioCard, const s
         return HDF_FAILURE;
     }
 
-    ADM_LOG_DEBUG("sucess.");
+    ADM_LOG_DEBUG("success.");
     return HDF_SUCCESS;
 }
 

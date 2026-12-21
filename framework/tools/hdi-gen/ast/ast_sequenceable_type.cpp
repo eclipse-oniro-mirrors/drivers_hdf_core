@@ -66,7 +66,7 @@ std::string ASTSequenceableType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("sptr<%s>", GetNameWithNamespace(namespace_, name_).c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

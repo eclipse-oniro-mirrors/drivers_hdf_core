@@ -43,7 +43,7 @@ void MtdCharUninit(struct MtdDevice *mtdDevice);
 /**
  * @brief Char device init for the mtd device in specific OS.
  *
- * These function gona be implemented by specific os
+ * These function going to be implemented by specific os
  *
  * @param mtdDevice Indicates the pointer to the mtd device.
  *
@@ -54,7 +54,7 @@ int32_t MtdCharOsInit(struct MtdDevice *mtdDevice);
 /**
  * @brief Char device uninit for the mtd device in specific OS.
  *
- * These function gona be implemented by specific os
+ * These function going to be implemented by specific os
  *
  * @param mtdDevice Indicates the pointer to the mtd device.
  *

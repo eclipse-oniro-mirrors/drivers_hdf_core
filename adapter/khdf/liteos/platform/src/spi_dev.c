@@ -283,17 +283,17 @@ static int32_t SpiDevRealTransfer(struct SpiDev *dev, struct SpiMsg *msg, struct
 
     for (i = 0; i < count; i++) {
         if (msg[i].len > (uint32_t)(INT32_MAX - len)) {
-            HDF_LOGE("SpiDevRealTransfer: len overflow at msg[%d]!", i);
+            HDF_LOGE("SpiDevRealTransfer: len overflow at msg[%u]!", i);
             return HDF_ERR_INVALID_PARAM;
         }
         len += msg[i].len;
     }
     if (len <= 0) {
-        HDF_LOGE("SpiDevRealTransfer: err, msg total len is %d!", len);
+        HDF_LOGE("SpiDevRealTransfer: err, msg total len is %u!", len);
         return HDF_ERR_INVALID_PARAM;
     }
     if (len > INT32_MAX / 2) {
-        HDF_LOGE("SpiDevRealTransfer: len too large, len=%d!", len);
+        HDF_LOGE("SpiDevRealTransfer: len too large, len=%u!", len);
         return HDF_ERR_INVALID_PARAM;
     }
     wbuf = (uint8_t *)OsalMemCalloc(sizeof(uint8_t) * (len + len));
@@ -305,7 +305,7 @@ static int32_t SpiDevRealTransfer(struct SpiDev *dev, struct SpiMsg *msg, struct
     for (i = 0; i < count; i++) {
         if (msg[i].wbuf != NULL &&
             !LOS_IsUserAddressRange((vaddr_t)(uintptr_t)(msg[i].wbuf), msg[i].len)) {
-            HDF_LOGE("SpiDevRealTransfer: msg[%d].wbuf not in user space!", i);
+            HDF_LOGE("SpiDevRealTransfer: msg[%u].wbuf not in user space!", i);
             OsalMemFree(wbuf);
             return HDF_ERR_INVALID_PARAM;
         }
@@ -332,7 +332,7 @@ static int32_t SpiDevRealTransfer(struct SpiDev *dev, struct SpiMsg *msg, struct
     for (i = 0; i < count; i++) {
         if (msg[i].rbuf != NULL &&
             !LOS_IsUserAddressRange((vaddr_t)(uintptr_t)(msg[i].rbuf), msg[i].len)) {
-            HDF_LOGE("SpiDevRealTransfer: msg[%d].rbuf not in user space!", i);
+            HDF_LOGE("SpiDevRealTransfer: msg[%u].rbuf not in user space!", i);
             OsalMemFree(wbuf);
             return HDF_ERR_INVALID_PARAM;
         }
@@ -434,7 +434,7 @@ static int32_t SpiDevIoctl(struct file *filep, int32_t cmd, unsigned long arg)
             ret = SpiDevSetCfg(dev, &mask, arg);
             break;
         default:
-            HDF_LOGE("SpiDevIoctl: cmd %d is not support!", cmd);
+            HDF_LOGE("SpiDevIoctl: cmd %d is not supported!", cmd);
             ret = HDF_ERR_NOT_SUPPORT;
             break;
     }

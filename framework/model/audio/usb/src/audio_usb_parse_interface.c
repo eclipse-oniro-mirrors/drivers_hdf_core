@@ -545,7 +545,7 @@ static int32_t AudioUsbParseFormat(struct AudioUsbDriver *audioUsbDriver, struct
         audioUsbDriver->usbId == AudioUsbGetUsbId(0x041e, 0x3061)) { /* Audigy */
         if (fmt->bFormatType == UAC_FORMAT_TYPE_I && audioUsbFormat->rates != AUDIO_USB_PCM_RATE_48000 &&
             audioUsbFormat->rates != AUDIO_USB_PCM_RATE_96000) {
-            AUDIO_DRIVER_LOG_ERR("audio usb format is not support");
+            AUDIO_DRIVER_LOG_ERR("audio usb format is not supported");
             return HDF_ERR_NOT_SUPPORT;
         }
     }
@@ -920,7 +920,7 @@ static void AudioUsbGetFormatSub(struct AudioUsbDriver *audioUsbDriver, struct u
     }
 
     if (uacFmt->protocol == UAC_VERSION_3) {
-        // UAC_VERSION_3 is not support
+        // UAC_VERSION_3 is not supported
         return;
     }
     if (uacFmt->protocol != UAC_VERSION_2) {

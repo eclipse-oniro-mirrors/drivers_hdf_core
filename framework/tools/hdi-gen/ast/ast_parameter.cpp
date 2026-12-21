@@ -79,7 +79,7 @@ std::string ASTParameter::EmitCParameter()
             return paramStr.ToString();
         }
         default:
-            return StringHelper::Format("unknow type %s", name_.c_str());
+            return StringHelper::Format("unknown type %s", name_.c_str());
     }
     return sb.ToString();
 }
@@ -122,7 +122,7 @@ std::string ASTParameter::EmitJavaParameter()
             return StringHelper::Format("%s %s", type_->EmitJavaType(TypeMode::NO_MODE, false).c_str(), name_.c_str());
         }
         default:
-            return StringHelper::Format("unknow type %s", name_.c_str());
+            return StringHelper::Format("unknown type %s", name_.c_str());
     }
 
     return sb.ToString();

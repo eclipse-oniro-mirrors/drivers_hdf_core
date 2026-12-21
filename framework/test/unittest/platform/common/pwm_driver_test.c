@@ -30,7 +30,7 @@ static int32_t PwmTestDispatch(struct HdfDeviceIoClient *client, int cmd, struct
             return HDF_ERR_IO;
         }
     } else {
-        HDF_LOGE("PwmTestDispatch: cmd %d is not support!\n", cmd);
+        HDF_LOGE("PwmTestDispatch: cmd %d is not supported!\n", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 

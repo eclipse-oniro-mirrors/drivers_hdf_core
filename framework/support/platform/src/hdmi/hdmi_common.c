@@ -200,7 +200,7 @@ enum HdmiVideoBitDepth HdmiCommonDeepClolorConvertToColorDepth(enum HdmiDeepColo
             colorDepth = HDMI_VIDEO_BIT_DEPTH_16;
             break;
         default:
-            HDF_LOGD("deep color %d is not support, use default value.", deepColor);
+            HDF_LOGD("deep color %d is not supported, use default value.", deepColor);
             colorDepth = HDMI_VIDEO_BIT_DEPTH_8;
             break;
     }

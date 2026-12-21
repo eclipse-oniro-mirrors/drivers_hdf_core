@@ -67,7 +67,7 @@ static int32_t VirtualI3cXferI2cOneMsgPolling(const struct VirtualI3cCntlr *virt
 
     (void)virtual;
     (void)msg;
-    HDF_LOGV("VirtualI3cXferI2cOneMsgPolling: flags:0x%x, len=%d", msg->flags, msg->len);
+    HDF_LOGV("VirtualI3cXferI2cOneMsgPolling: flags:0x%x, len=%u", msg->flags, msg->len);
 
     return HDF_SUCCESS;
 }
@@ -93,7 +93,7 @@ static int32_t VirtualI3cTransfer(struct I3cCntlr *cntlr, struct I3cMsg *msgs, i
     }
 
     if (msgs == NULL || count <= 0) {
-        HDF_LOGE("VirtualI3cTransfer: err params! count:%d!", count);
+        HDF_LOGE("VirtualI3cTransfer: err params! count:%u!", count);
         return HDF_ERR_INVALID_PARAM;
     }
 
@@ -114,7 +114,7 @@ static int32_t VirtualI3cCntlrI2cTransfer(struct I3cCntlr *cntlr, struct I3cMsg 
     virtual = (struct VirtualI3cCntlr *)cntlr;
 
     if (msgs == NULL || count <= 0) {
-        HDF_LOGE("VirtualI3cCntlrI2cTransfer: err params! count:%d!", count);
+        HDF_LOGE("VirtualI3cCntlrI2cTransfer: err params! count:%u!", count);
         return HDF_ERR_INVALID_PARAM;
     }
     td.msgs = msgs;
@@ -215,7 +215,7 @@ static int32_t VirtualI3cReservedAddrWorker(struct VirtualI3cCntlr *virtual, uin
             HDF_LOGW("VirtualI3cReservedAddrWorker: broadcast Address single bit error!");
             break;
         default:
-            HDF_LOGD("VirtualI3cReservedAddrWorker: Reserved address which is not support!");
+            HDF_LOGD("VirtualI3cReservedAddrWorker: Reserved address which is not supported!");
             break;
     }
 

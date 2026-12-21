@@ -59,7 +59,7 @@ static inline int32_t DacDeviceLock(struct DacDevice *device)
         return HDF_ERR_INVALID_OBJECT;
     }
     if (device->lockOps == NULL || device->lockOps->lock == NULL) {
-        HDF_LOGE("DacDeviceLock: dac device lock is not support!");
+        HDF_LOGE("DacDeviceLock: dac device lock is not supported!");
         return HDF_ERR_NOT_SUPPORT;
     }
     return device->lockOps->lock(device);
@@ -454,7 +454,7 @@ static int32_t DacManagerDispatch(struct HdfDeviceIoClient *client, int cmd,
         case DAC_IO_WRITE:
             return DacManagerIoWrite(data, reply);
         default:
-            HDF_LOGE("DacManagerDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("DacManagerDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
     return HDF_SUCCESS;

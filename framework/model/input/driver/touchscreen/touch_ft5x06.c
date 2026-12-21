@@ -407,7 +407,7 @@ static int32_t EdtFocalChipInit(struct HdfDeviceObject *device)
         return HDF_FAILURE;
     }
 
-    HDF_LOGI("%s: init succ, chipName = %s", __func__, chipCfg->chipName);
+    HDF_LOGI("%s: init success, chipName = %s", __func__, chipCfg->chipName);
     return HDF_SUCCESS;
 }
 

@@ -115,7 +115,7 @@ std::string ASTInterfaceType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("struct %s*", name_.c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -137,7 +137,7 @@ std::string ASTInterfaceType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("%s<%s>", pointerName.c_str(), GetNameWithNamespace(namespace_, name_).c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

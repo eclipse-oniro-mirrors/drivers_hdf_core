@@ -84,7 +84,7 @@ static int32_t EmmcTestEntry(struct EmmcTester *tester, int32_t cmd)
     }
     if (!isFind) {
         ret = HDF_ERR_NOT_SUPPORT;
-        HDF_LOGE("EmmcTestEntry: cmd %d is not support!", cmd);
+        HDF_LOGE("EmmcTestEntry: cmd %d is not supported!", cmd);
     }
     EmmcTestReleaseHandle(tester->handle);
     return ret;

@@ -54,7 +54,7 @@ std::string ASTArrayType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("%s*", elementType_->EmitCType(TypeMode::NO_MODE).c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -70,7 +70,7 @@ std::string ASTArrayType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("std::vector<%s>", elementType_->EmitCppType(TypeMode::NO_MODE).c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

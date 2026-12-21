@@ -37,7 +37,7 @@ std::string ASTDoubleType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "double";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTDoubleType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "double";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

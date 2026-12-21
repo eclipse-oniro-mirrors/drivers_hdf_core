@@ -151,23 +151,23 @@ static bool SbufRawImplGrow(struct HdfSBufRaw *sbuf, uint32_t growSize)
     uint32_t newSize;
     uint8_t *newData = NULL;
     if (sbuf->isBind) {
-        HDF_LOGE("%s: binded sbuf oom", __func__);
+        HDF_LOGE("%{public}s: binded sbuf oom", __func__);
         return false;
     }
 
     newSize = SbufRawImplGetAlignSize(sbuf->capacity + growSize);
     if (newSize < sbuf->capacity) {
-        HDF_LOGE("%s: grow size overflow", __func__);
+        HDF_LOGE("%{public}s: grow size overflow", __func__);
         return false;
     }
     if (newSize > HDF_SBUF_MAX_SIZE) {
-        HDF_LOGE("%s: buf size over limit", __func__);
+        HDF_LOGE("%{public}s: buf size over limit", __func__);
         return false;
     }
 
     newData = OsalMemCalloc(newSize);
     if (newData == NULL) {
-        HDF_LOGE("%s: oom", __func__);
+        HDF_LOGE("%{public}s: oom", __func__);
         return false;
     }
 
@@ -314,7 +314,7 @@ static bool SbufRawImplWriteBuffer(struct HdfSBufImpl *impl, const uint8_t *data
 static bool SbufRawImplWriteString(struct HdfSBufImpl *impl, const char *value)
 {
     if (impl == NULL) {
-        HDF_LOGE("%s: input null", __func__);
+        HDF_LOGE("%{public}s: input null", __func__);
         return false;
     }
 
@@ -367,7 +367,7 @@ static bool SbufRawImplReadBuffer(struct HdfSBufImpl *impl, const uint8_t **data
     int buffSize = 0;
     size_t alignSize;
     if (sbuf == NULL || sbuf->data == NULL || data == NULL || readSize == NULL) {
-        HDF_LOGE("%s: input invalid", __func__);
+        HDF_LOGE("%{public}s: input invalid", __func__);
         return false;
     }
 
@@ -400,7 +400,7 @@ static const char *SbufRawImplReadString(struct HdfSBufImpl *impl)
     size_t alignSize;
     char *str = NULL;
     if (sbuf == NULL || sbuf->data == NULL) {
-        HDF_LOGE("%s: input null", __func__);
+        HDF_LOGE("%{public}s: input null", __func__);
         return NULL;
     }
     /* This length contains the '\0' at the end of the string. */
@@ -519,7 +519,7 @@ static struct HdfSBufRaw *SbufRawImplNewInstance(size_t capacity)
 {
     struct HdfSBufRaw *sbuf = NULL;
     if (capacity > HDF_SBUF_MAX_SIZE) {
-        HDF_LOGE("%s: Sbuf size exceeding max limit", __func__);
+        HDF_LOGE("%{public}s: Sbuf size exceeding max limit", __func__);
         return NULL;
     }
     sbuf = (struct HdfSBufRaw *)OsalMemCalloc(sizeof(struct HdfSBufRaw));
@@ -564,7 +564,7 @@ struct HdfSBufImpl *SbufBindRaw(uintptr_t base, size_t size)
     }
     sbuf = (struct HdfSBufRaw *)OsalMemAlloc(sizeof(struct HdfSBufRaw));
     if (sbuf == NULL) {
-        HDF_LOGE("%s: oom", __func__);
+        HDF_LOGE("%{public}s: oom", __func__);
         return NULL;
     }
 

@@ -282,7 +282,7 @@ static int32_t UartHostDevWrite(struct UartHost *host, uint8_t *data, uint32_t s
     ret = asr_uart_send(&udd->params, data, size, UART_TRANS_TIMEOUT);
     if (ret != 0) {
         LOS_MuxPost(g_uartTxMutex[udd->resource.port]);
-        HDF_LOGE("%s: uart_%d send %d data failed", __func__, udd->resource.port, size);
+        HDF_LOGE("%s: uart_%u send %u data failed", __func__, udd->resource.port, size);
         return HDF_FAILURE;
     }
     LOS_MuxPost(g_uartTxMutex[udd->resource.port]);

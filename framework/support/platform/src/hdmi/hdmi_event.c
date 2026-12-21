@@ -275,7 +275,7 @@ int32_t HdmiEventHandle(struct HdmiCntlr *cntlr, enum HdmiEventType event, void 
             ret = HdmiAddEventMsgToQueue(cntlr, HDMI_EVENT_SWITCH_TO_HDRMODE_TIMEOUT, false, data);
             break;
         default:
-            HDF_LOGE("event %d is not support", event);
+            HDF_LOGE("event %d is not supported", event);
             break;
     }
     return ret;

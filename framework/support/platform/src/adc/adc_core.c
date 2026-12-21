@@ -56,7 +56,7 @@ static const struct AdcLockMethod g_adcLockOpsDefault = {
 static inline int32_t AdcDeviceLock(struct AdcDevice *device)
 {
     if (device->lockOps == NULL || device->lockOps->lock == NULL) {
-        HDF_LOGE("AdcDeviceLock: adc device lock is not support!");
+        HDF_LOGE("AdcDeviceLock: adc device lock is not supported!");
         return HDF_ERR_NOT_SUPPORT;
     }
     return device->lockOps->lock(device);
@@ -439,7 +439,7 @@ static int32_t AdcManagerDispatch(struct HdfDeviceIoClient *client, int cmd,
         case ADC_IO_READ:
             return AdcManagerIoRead(data, reply);
         default:
-            HDF_LOGE("AdcManagerDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("AdcManagerDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
     return HDF_SUCCESS;

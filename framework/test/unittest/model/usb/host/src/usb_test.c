@@ -1805,7 +1805,7 @@ int32_t UsbTestEntry(int32_t cmd)
         HDF_LOGE("%s: busNum %d++devAddr %d", __func__, g_acm->busNum, g_acm->devAddr);
         g_initFlag = true;
 #else
-        HDF_LOGE("%s:%d pnp notify module is not support!", __func__, __LINE__);
+        HDF_LOGE("%s:%d pnp notify module is not supported!", __func__, __LINE__);
         return HDF_ERR_NOT_SUPPORT;
 #endif
     }

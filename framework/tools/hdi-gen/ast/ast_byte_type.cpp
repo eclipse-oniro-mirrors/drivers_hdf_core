@@ -37,7 +37,7 @@ std::string ASTByteType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "int8_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTByteType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "int8_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

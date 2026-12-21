@@ -292,6 +292,6 @@ int32_t HdmiIoDispatch(struct HdfDeviceIoClient *client, int32_t cmd, struct Hdf
         }
     }
 
-    HDF_LOGE("HdmiIoDispatch: cmd %d is not support", cmd);
+    HDF_LOGE("HdmiIoDispatch: cmd %d is not supported", cmd);
     return HDF_ERR_NOT_SUPPORT;
 }

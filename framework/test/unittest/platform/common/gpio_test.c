@@ -290,13 +290,13 @@ static int32_t GpioTestIrqSharedFunc(struct GpioTester *tester, uint16_t mode, b
     int32_t ret;
     uint32_t timeout;
 
-    HDF_LOGD("GpioTestIrqSharedFunc: mark gona set irq ...");
+    HDF_LOGD("GpioTestIrqSharedFunc: mark going to set irq ...");
     ret = GpioSetIrq(tester->cfg.gpioIrq, mode, GpioTestIrqHandler, (void *)tester);
     if (ret != HDF_SUCCESS) {
         HDF_LOGE("GpioTestIrqSharedFunc: fail to set irq, ret:%d!", ret);
         return ret;
     }
-    HDF_LOGD("GpioTestIrqSharedFunc: mark gona enable irq ...");
+    HDF_LOGD("GpioTestIrqSharedFunc: mark going to enable irq ...");
     ret = GpioEnableIrq(tester->cfg.gpioIrq);
     if (ret != HDF_SUCCESS) {
         HDF_LOGE("GpioTestIrqSharedFunc: fail to enable irq, ret: %d!", ret);
@@ -304,7 +304,7 @@ static int32_t GpioTestIrqSharedFunc(struct GpioTester *tester, uint16_t mode, b
         return ret;
     }
 
-    HDF_LOGD("GpioTestIrqSharedFunc: mark gona inverse irq ...");
+    HDF_LOGD("GpioTestIrqSharedFunc: mark going to inverse irq ...");
     for (timeout = 0; tester->irqCnt == 0 && timeout <= tester->irqTimeout;
         timeout += GPIO_TEST_IRQ_DELAY) {
         if (inverse) {
@@ -533,7 +533,7 @@ int32_t GpioTestExecute(int cmd)
     }
 
     if (ret == HDF_ERR_NOT_SUPPORT) {
-        HDF_LOGE("GpioTestExecute: cmd:%d is not support!", cmd);
+        HDF_LOGE("GpioTestExecute: cmd:%d is not supported!", cmd);
     }
 
     HDF_LOGI("[GpioTestExecute][======cmd:%d====ret:%d======]", cmd, ret);

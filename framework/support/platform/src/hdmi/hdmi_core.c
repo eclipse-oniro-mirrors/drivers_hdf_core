@@ -813,7 +813,7 @@ static void HdmiTmdsClockUpdate(struct HdmiVideoAttr *videoAttr, struct HdmiComm
             commAttr->deepColor = HDMI_DEEP_COLOR_24BITS;
         }
         if (videoAttr->timing == HDMI_VIDEO_TIMING_1440X480I60 || videoAttr->timing == HDMI_VIDEO_TIMING_1440X576I50) {
-            HDF_LOGD("Y422 is not support at pal and ntsc, force adapt to rgb!");
+            HDF_LOGD("Y422 is not supported at pal and ntsc, force adapt to rgb!");
             commAttr->colorSpace = HDMI_COLOR_SPACE_RGB;
         }
     }
@@ -877,7 +877,7 @@ static int32_t HdmiColorSpaceCheck(
             supportColorSpace = cap->bits.ycbcr420 && HdmiYcbcr420FormatCheck(sinkCap, videoAttr);
             break;
         default:
-            HDF_LOGE("unknow color_space = %u!\n", commAttr->colorSpace);
+            HDF_LOGE("unknown color_space = %u!\n", commAttr->colorSpace);
             break;
     }
 

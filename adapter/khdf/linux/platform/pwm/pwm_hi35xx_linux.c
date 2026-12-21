@@ -55,11 +55,11 @@ static int Hi35xxPwmApply(struct pwm_chip *chip, struct pwm_device *pwm, struct 
     }
 
     if (state->period < PWM_MIN_PERIOD) {
-        HDF_LOGE("Hi35xxPwmApply: period %llu is not support, min period %d!", state->period, PWM_MIN_PERIOD);
+        HDF_LOGE("Hi35xxPwmApply: period %llu is not supported, min period %d!", state->period, PWM_MIN_PERIOD);
         return -EINVAL;
     }
     if (state->duty_cycle < 1 || state->duty_cycle > state->period) {
-        HDF_LOGE("Hi35xxPwmApply: duty %llu is not support, duty must in [1, period = %llu]!",
+        HDF_LOGE("Hi35xxPwmApply: duty %llu is not supported, duty must in [1, period = %llu]!",
             state->duty_cycle, state->period);
         return -EINVAL;
     }

@@ -383,7 +383,7 @@ static int32_t SdioTestEntry(struct SdioTester *tester, int32_t cmd)
     }
     if (!isFind) {
         ret = HDF_ERR_NOT_SUPPORT;
-        HDF_LOGE("SdioTestEntry: cmd %d is not support!", cmd);
+        HDF_LOGE("SdioTestEntry: cmd %d is not supported!", cmd);
     }
     SdioTestReleaseHandle(tester->handle);
     return ret;

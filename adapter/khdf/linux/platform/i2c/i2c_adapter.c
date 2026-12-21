@@ -65,7 +65,7 @@ static int32_t LinuxI2cTransfer(struct I2cCntlr *cntlr, struct I2cMsg *msgs, int
         return HDF_ERR_INVALID_OBJECT;
     }
     if (msgs == NULL || count <= 0) {
-        HDF_LOGE("LinuxI2cTransfer: err params! count:%d!", count);
+        HDF_LOGE("LinuxI2cTransfer: err params! count:%u!", count);
         return HDF_ERR_INVALID_PARAM;
     }
 

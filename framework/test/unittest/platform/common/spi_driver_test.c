@@ -24,7 +24,7 @@ static int32_t SpiTestDispatch(struct HdfDeviceIoClient *client, int cmd, struct
     (void)data;
     HDF_LOGD("SpiTestDispatch: enter!");
     if (cmd != 0) {
-        HDF_LOGE("SpiTestDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("SpiTestDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 
@@ -32,7 +32,7 @@ static int32_t SpiTestDispatch(struct HdfDeviceIoClient *client, int cmd, struct
         HDF_LOGE("SpiTestDispatch: reply is null!");
         return HDF_ERR_INVALID_PARAM;
     }
-    HDF_LOGD("SpiTestDispatch: sizeof(g_config): %d, len: %d", sizeof(g_config), g_config.len);
+    HDF_LOGD("SpiTestDispatch: sizeof(g_config): %u, len: %u", sizeof(g_config), g_config.len);
     if (!HdfSbufWriteBuffer(reply, &g_config, sizeof(g_config))) {
         HDF_LOGE("SpiTestDispatch: write config fail!");
         return HDF_ERR_IO;

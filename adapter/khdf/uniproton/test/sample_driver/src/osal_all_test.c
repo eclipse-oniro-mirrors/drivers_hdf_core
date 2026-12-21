@@ -218,7 +218,7 @@ static void TimerLoopTest1(int id, uintptr_t arg)
     if ((g_timer1Cnt >= 1) && (g_timer1Cnt != HDF_TIMER_TEST_MODIFY + 1)) {
         OsalGetTime(&hdfTs1);
         OsalDiffTime(&hdfTs2, &hdfTs1, &hdfTsDiff);
-        HDF_LOGI("%s %d %d %d %d %d",
+        HDF_LOGI("%s %u %u %d %d %d",
             __func__,
             g_timer1Cnt,
             para,
@@ -268,7 +268,7 @@ static void TimerLoopTest2(int id, uintptr_t arg)
     if ((g_timer2Cnt >= 1) && (g_timer2Cnt != HDF_TIMER_TEST_MODIFY + 1)) {
         OsalGetTime(&hdfTs1);
         OsalDiffTime(&hdfTs2, &hdfTs1, &hdfTsDiff);
-        HDF_LOGI("%s %d %d %d %d %d",
+        HDF_LOGI("%s %u %u %d %d %d",
             __func__,
             g_timer2Cnt,
             para,
@@ -725,7 +725,7 @@ int OsaTestALLResult(void)
     int index;
     for (index = 0; index < OSAL_TEST_CASE_CNT; index++) {
         if (g_osalTestCases[index] != 0) {
-            HDF_LOGE("%s %d %d", __func__, g_osalTestCases[index], index);
+            HDF_LOGE("%s %u %u", __func__, g_osalTestCases[index], index);
             return 1;
         }
     }

@@ -182,17 +182,17 @@ TypeKind ASTType::GetTypeKind()
 
 std::string ASTType::EmitCType(TypeMode mode) const
 {
-    return "unknow";
+    return "unknown";
 }
 
 std::string ASTType::EmitCppType(TypeMode mode) const
 {
-    return "unknow";
+    return "unknown";
 }
 
 std::string ASTType::EmitJavaType(TypeMode mode, bool isInnerType) const
 {
-    return "unknow";
+    return "unknown";
 }
 
 void ASTType::EmitCWriteVar(const std::string &parcelName, const std::string &name, const std::string &ecName,

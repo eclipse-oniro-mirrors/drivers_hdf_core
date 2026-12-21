@@ -41,7 +41,7 @@ void MtdBlockUninit(struct MtdDevice *mtdDevice);
 /**
  * @brief Block device init for the mtd device in specific os.
  *
- * These function gona be implemented by specific os
+ * These function going to be implemented by specific os
  *
  * @param mtdDevice Indicates the pointer to the mtd device.
  *
@@ -52,7 +52,7 @@ int32_t MtdBlockOsInit(struct MtdDevice *mtd);
 /**
  * @brief Block device uninit for the mtd device in specific os.
  *
- * These function gona be implemented by specific os
+ * These function going to be implemented by specific os
  *
  * @param mtdDevice Indicates the pointer to the mtd device.
  *

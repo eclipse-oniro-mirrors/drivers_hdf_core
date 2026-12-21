@@ -172,12 +172,12 @@ static int HdfSbufCopyToUser(const struct HdfSBuf *sbuf, void *dstUser, size_t d
         return HDF_SUCCESS;
     }
     if (dstUserSize < sbufSize) {
-        HDF_LOGE("%s: readBuffer too small %zu", __func__, sbufSize);
+        HDF_LOGE("%{public}s: readBuffer too small %zu", __func__, sbufSize);
         return HDF_DEV_ERR_NORANGE;
     }
 
     if (CopyToUser(dstUser, HdfSbufGetData(sbuf), sbufSize) != 0) {
-        HDF_LOGE("%s: failed to copy buff data", __func__);
+        HDF_LOGE("%{public}s: failed to copy buff data", __func__);
         return HDF_ERR_IO;
     }
 
@@ -228,7 +228,7 @@ static int HdfVNodeAdapterServCall(const struct HdfVNodeAdapterClient *client, u
     }
     reply = HdfSbufObtainDefaultSize();
     if (reply == NULL) {
-        HDF_LOGE("%s: oom", __func__);
+        HDF_LOGE("%{public}s: oom", __func__);
         HdfSbufRecycle(data);
         return HDF_FAILURE;
     }
@@ -242,7 +242,7 @@ static int HdfVNodeAdapterServCall(const struct HdfVNodeAdapterClient *client, u
     }
     bwr.readConsumed = HdfSbufGetDataSize(reply);
     if (CopyToUser(bwrUser, &bwr, sizeof(struct HdfWriteReadBuf)) != 0) {
-        HDF_LOGE("%s: fail to copy bwr", __func__);
+        HDF_LOGE("%{public}s: fail to copy bwr", __func__);
         ret = HDF_FAILURE;
     }
 
@@ -266,7 +266,7 @@ static int EventDataProcess(struct HdfDevEvent *event, struct HdfWriteReadBuf *b
         bwr->cmdCode = (int32_t)event->id;
     }
     if (CopyToUser(bwrUser, bwr, sizeof(struct HdfWriteReadBuf)) != 0) {
-        HDF_LOGE("%s: failed to copy bwr", __func__);
+        HDF_LOGE("%{public}s: failed to copy bwr", __func__);
         ret = HDF_ERR_IO;
     }
 
@@ -400,7 +400,7 @@ static int VNodeAdapterSendDevEventToClient(struct HdfVNodeAdapterClient *vnodeC
     event->data = HdfSbufCopy(data);
     if (event->data == NULL) {
         OsalMutexUnlock(&vnodeClient->mutex);
-        HDF_LOGE("%s: sbuf oom", __func__);
+        HDF_LOGE("%{public}s: sbuf oom", __func__);
         OsalMemFree(event);
         return HDF_DEV_ERR_NO_MEMORY;
     }
@@ -470,7 +470,7 @@ static int VNodeAdapterSendDevEventToClientNoLock(
     event->id = id;
     event->data = HdfSbufCopy(data);
     if (event->data == NULL) {
-        HDF_LOGE("%s: sbuf oom", __func__);
+        HDF_LOGE("%{public}s: sbuf oom", __func__);
         OsalMemFree(event);
         return HDF_DEV_ERR_NO_MEMORY;
     }
@@ -598,12 +598,12 @@ static struct HdfVNodeAdapterClient *HdfNewVNodeAdapterClient(struct HdfVNodeAda
 {
     struct HdfVNodeAdapterClient *client = OsalMemCalloc(sizeof(struct HdfVNodeAdapterClient));
     if (client == NULL) {
-        HDF_LOGE("%s: oom", __func__);
+        HDF_LOGE("%{public}s: oom", __func__);
         return NULL;
     }
     if (OsalMutexInit(&client->mutex) != HDF_SUCCESS) {
         OsalMemFree(client);
-        HDF_LOGE("%s: no mutex", __func__);
+        HDF_LOGE("%{public}s: no mutex", __func__);
         return NULL;
     }
 

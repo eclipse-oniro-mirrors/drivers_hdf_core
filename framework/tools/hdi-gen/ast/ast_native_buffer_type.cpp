@@ -37,7 +37,7 @@ std::string ASTNativeBufferType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "BufferHandle*";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTNativeBufferType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "sptr<NativeBuffer>";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

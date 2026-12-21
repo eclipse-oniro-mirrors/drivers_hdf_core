@@ -132,11 +132,11 @@ static int32_t AudioUsbDriverInit(
     DListHeadInit(&audioUsbDriver->captureUsbFormatList);
 
     if (protocol != UAC_VERSION_1) {
-        ADM_LOG_ERR("usb version is not support");
+        ADM_LOG_ERR("usb version is not supported");
         return HDF_ERR_NOT_SUPPORT;
     }
     if (ifNum > 0) {
-        ADM_LOG_ERR("usb device is not support");
+        ADM_LOG_ERR("usb device is not supported");
         return HDF_ERR_NOT_SUPPORT;
     }
 

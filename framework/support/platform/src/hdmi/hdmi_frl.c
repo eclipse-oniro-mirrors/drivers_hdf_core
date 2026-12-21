@@ -186,7 +186,7 @@ static bool HdmiFrlCheckFrlStrategy(enum HdmiFrlStrategyMode strategy, uint32_t 
             }
             break;
         default:
-            HDF_LOGE("strategy %d is not support", strategy);
+            HDF_LOGE("strategy %d is not supported", strategy);
             break;
     }
     return support;
@@ -810,7 +810,7 @@ int32_t HdmiFrlModeSelect(struct HdmiFrl *frl)
         return HDF_ERR_NOT_SUPPORT;
     } else {
         if (HdnmiFrlCheckFrlMode(frl) == true) {
-            HDF_LOGD("frl check frl mode succ.");
+            HDF_LOGD("frl check frl mode success.");
             frl->info.mode = HDMI_FRL_MODE_FRL;
         } else {
             HDF_LOGD("frl check frl mode fail, change to TMDS.");

@@ -149,7 +149,7 @@ static int32_t CommandNumFunc(const char *key, const char *value, HostConfig *co
         return HDF_FAILURE;
     }
     if (!HdfStringToInt(key, &malloptKey)) {
-        HDF_LOGE("Invalid key: %{public}s", key);
+        HDF_LOGE("Invalid key: %{private}s", key);
         return HDF_FAILURE;
     }
     SetMallopt(malloptKey, malloptValue);

@@ -319,7 +319,7 @@ static void DevMgrUeventDisplayRuleCfgList(void)
     DLIST_FOR_EACH_ENTRY(ruleCfg, ruleCfgList, struct DevMgrUeventRuleCfg, entry) {
         HDF_LOGD("service:%{public}s action:%{public}d", ruleCfg->serviceName, ruleCfg->action);
         DLIST_FOR_EACH_ENTRY(matchKey, &ruleCfg->matchKeyList, struct DevMgrMatchKey, entry) {
-            HDF_LOGD("key:%{public}s value:%{public}s", matchKey->key, matchKey->value);
+            HDF_LOGD("key:%{private}s value:%{private}s", matchKey->key, matchKey->value);
         }
     }
 }

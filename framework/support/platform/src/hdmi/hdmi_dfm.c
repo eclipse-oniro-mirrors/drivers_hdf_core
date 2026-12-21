@@ -133,7 +133,7 @@ static uint32_t HdmiDfmGetAudioPackets(const struct HdmiDfmParam *param)
             }
             break;
         default:
-            HDF_LOGE("audio packet type 0x%x, is not support.", param->packetType);
+            HDF_LOGE("audio packet type 0x%x, is not supported.", param->packetType);
             break;
     }
 

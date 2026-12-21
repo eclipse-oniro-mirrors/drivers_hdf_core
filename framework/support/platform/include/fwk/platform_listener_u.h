@@ -24,7 +24,7 @@ extern "C" {
 #endif /* __cplusplus */
 
 struct PlatformUserListener {
-    enum PlatformModuleType moudle;
+    enum PlatformModuleType module;
     uint32_t num;
     struct HdfDevEventlistener *listener;
     void *data;
@@ -33,7 +33,7 @@ struct PlatformUserListener {
 
 struct PlatformUserListenerManager {
     struct HdfIoService *service;
-    enum PlatformModuleType moudle;
+    enum PlatformModuleType module;
     struct DListHead listeners;
     struct OsalMutex lock;
 };
@@ -65,7 +65,7 @@ struct PlatformUserListenerPcieParam {
     struct PlatformUserListenerManager *manager;
 };
 
-struct PlatformUserListenerManager *PlatformUserListenerManagerGet(enum PlatformModuleType moudle);
+struct PlatformUserListenerManager *PlatformUserListenerManagerGet(enum PlatformModuleType module);
 int32_t PlatformUserListenerReg(
     struct PlatformUserListenerManager *manager, uint32_t num, void *data, OnEventReceived callback);
 void PlatformUserListenerDestory(struct PlatformUserListenerManager *manager, uint32_t num);

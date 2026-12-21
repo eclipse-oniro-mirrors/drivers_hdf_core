@@ -36,7 +36,7 @@ static int32_t NetDevXmitCheck(const struct sk_buff *skb, struct net_device *dev
     struct FullNetDevicePriv *priv = NULL;
 
     if (dev == NULL || skb == NULL) {
-        HDF_LOGE("%s : dev = NUll or skb = NULL!", __func__);
+        HDF_LOGE("%s : dev = NULL or skb = NULL!", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
     priv = (struct FullNetDevicePriv *)netdev_priv(dev);

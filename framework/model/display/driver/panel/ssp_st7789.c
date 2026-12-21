@@ -269,7 +269,7 @@ static int32_t SspSt7789EntryInit(struct HdfDeviceObject *object)
         HDF_LOGE("%s: PanelDataRegister failed", __func__);
         return HDF_FAILURE;
     }
-    HDF_LOGI("%s: exit succ", __func__);
+    HDF_LOGI("%s: exit success", __func__);
     return HDF_SUCCESS;
 }
 

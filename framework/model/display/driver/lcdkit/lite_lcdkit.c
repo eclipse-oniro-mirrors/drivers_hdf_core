@@ -283,7 +283,7 @@ static int32_t LcdkitEntryInit(struct HdfDeviceObject *object)
         HDF_LOGE("%s: RegisterPanel failed", __func__);
         return HDF_FAILURE;
     }
-    HDF_LOGI("%s: exit succ", __func__);
+    HDF_LOGI("%s: exit success", __func__);
     return HDF_SUCCESS;
 }
 

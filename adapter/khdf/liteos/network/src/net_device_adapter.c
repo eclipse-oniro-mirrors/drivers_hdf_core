@@ -129,12 +129,12 @@ static struct pbuf *ConverNetBufToPBuf(const struct NetBuf *netBuff)
 static int32_t LwipSendCheck(struct netif *netif, const struct pbuf *lwipBuf)
 {
     if (netif == NULL || lwipBuf == NULL) {
-        HDF_LOGE("%s : netif = NUll or lwipBuf = NULL!", __func__);
+        HDF_LOGE("%s : netif = NULL or lwipBuf = NULL!", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
     struct NetDeviceImpl *ndImpl = (struct NetDeviceImpl *)netif->state;
     if (ndImpl == NULL || ndImpl->netDevice == NULL) {
-        HDF_LOGE("%s fail : state = NUll or netdevice = NULL!", __func__);
+        HDF_LOGE("%s fail : state = NULL or netdevice = NULL!", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
     return HDF_SUCCESS;

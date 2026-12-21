@@ -326,7 +326,7 @@ int32_t RtcIoDispatch(struct HdfDeviceIoClient *client, int cmd, struct HdfSBuf 
         case RTC_IO_WRITEREG:
             return RtcServiceIoWriteReg(host, data);
         default:
-            HDF_LOGE("RtcIoDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("RtcIoDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
 }

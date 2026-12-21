@@ -468,7 +468,7 @@ static int32_t MtdDeviceRequest(struct MtdDevice *mtdDevice, struct MtdMsg *msg)
             ret = MtdDeviceEraseUnlock(mtdDevice, msg->addr, msg->len, &msg->faddr);
             break;
         default:
-            HDF_LOGE("MtdDeviceRequest: type is not support!");
+            HDF_LOGE("MtdDeviceRequest: type is not supported!");
             ret = HDF_ERR_NOT_SUPPORT;
             break;
     }

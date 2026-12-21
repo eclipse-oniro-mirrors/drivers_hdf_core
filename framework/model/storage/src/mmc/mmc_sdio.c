@@ -255,7 +255,7 @@ static int32_t SdioDeviceDefaultGetCommonInfo(struct SdioDevice *dev,
         return HDF_ERR_INVALID_PARAM;
     }
     if (infoType != SDIO_FUNC_INFO) {
-        HDF_LOGE("SdioDeviceDefaultGetCommonInfo: cur type %d is not support!", infoType);
+        HDF_LOGE("SdioDeviceDefaultGetCommonInfo: cur type %d is not supported!", infoType);
         return HDF_ERR_NOT_SUPPORT;
     }
 
@@ -289,7 +289,7 @@ static int32_t SdioDeviceDefaultSetCommonInfo(struct SdioDevice *dev,
         return HDF_ERR_INVALID_PARAM;
     }
     if (infoType != SDIO_FUNC_INFO) {
-        HDF_LOGE("SdioDeviceDefaultSetCommonInfo: cur type %d is not support!", infoType);
+        HDF_LOGE("SdioDeviceDefaultSetCommonInfo: cur type %d is not supported!", infoType);
         return HDF_ERR_NOT_SUPPORT;
     }
 

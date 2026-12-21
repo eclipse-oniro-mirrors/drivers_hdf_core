@@ -346,7 +346,7 @@ static int32_t I2cManagerDispatch(
         case I2C_IO_TRANSFER:
             return I2cManagerIoTransfer(data, reply);
         default:
-            HDF_LOGE("I2cManagerDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("I2cManagerDispatch: cmd %d is not supported!", cmd);
             ret = HDF_ERR_NOT_SUPPORT;
             break;
     }

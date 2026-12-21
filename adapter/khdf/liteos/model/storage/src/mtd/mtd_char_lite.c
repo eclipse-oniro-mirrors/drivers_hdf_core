@@ -472,7 +472,7 @@ static ssize_t MtdCharMap(FAR struct file* filep, FAR LosVmMapRegion *region)
     (void)filep;
     (void)region;
 
-    PRINTK("MtdCharMap: %d, mmap is not support!\n", __LINE__);
+    PRINTK("MtdCharMap: %d, mmap is not supported!\n", __LINE__);
     return 0;
 }
 
