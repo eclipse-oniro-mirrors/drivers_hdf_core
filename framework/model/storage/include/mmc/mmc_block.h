@@ -86,7 +86,7 @@ void MmcBlockUninit(struct MmcDevice *mmcDevice);
 /**
  * @brief Block device init for the mmc device in specific os.
  *
- * These function going to be implemented by specific os
+ * These function gona be implemented by specific os
  *
  * @param mmcDevice Indicates the pointer to the mmc device.
  *
@@ -97,7 +97,7 @@ int32_t MmcBlockOsInit(struct MmcDevice *mmcDevice);
 /**
  * @brief Block device uninit for the mmc device in specific os.
  *
- * These function going to be implemented by specific os
+ * These function gona be implemented by specific os
  *
  * @param mmcDevice Indicates the pointer to the mmc device.
  *

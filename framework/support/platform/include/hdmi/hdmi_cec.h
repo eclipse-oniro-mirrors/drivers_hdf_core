@@ -873,7 +873,7 @@ struct HdmiCecTunerDeviceInfo {
 
 /*
  * OSD Display Feature.
- * <Set OSD String> Used to send a text message to output on a TV.
+ * <Set OSD String> Used to send a text massage to output on a TV.
  * OSD(on-screen display).
  * Param: [Display Control], 1 byte. [OSD String], 1-13 bits.
  */

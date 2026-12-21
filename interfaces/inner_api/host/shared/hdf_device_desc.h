@@ -115,7 +115,7 @@ struct HdfDeviceObject {
 /**
  * @brief Defines the client object structure of the I/O service.
  *
- * This structure describes the invoker information of the I/O service.
+ * This structure describes the invoker information of the I/O servcie.
  *
  * @since 1.0
  */
