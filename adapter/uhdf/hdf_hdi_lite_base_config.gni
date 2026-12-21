@@ -1,0 +1,4 @@
+# Default-off: enable the Lite HdiBase branch only for L1 NNRT joint builds.
+declare_args() {
+  hdf_hdi_lite_base_enable = false
+}
