@@ -28,6 +28,7 @@
 #define MMC_MAX_SECTOR_NUM 2048
 #define MMC_MAX_ERASE_SECTOR 0x100000 /* 512M */
 #define SDIO_IRQ_TASK_STACK_SIZE 0x2000
+#define MMC_EXIT_THREAD_TIMEOUT 100 /* 100ms */
 
 int32_t MmcCntlrDoRequest(struct MmcCntlr *cntlr, struct MmcCmd *cmd)
 {
@@ -868,11 +869,14 @@ static int32_t SdioIrqThreadWorker(void *data)
         return HDF_ERR_INVALID_OBJECT;
     }
 
-    while (true) {
+    while (dev->threadRunning) {
         /* wait envent */
         ret = OsalSemWait(&dev->sem, HDF_WAIT_FOREVER);
         if (ret != HDF_SUCCESS) {
             continue;
+        }
+        if (!dev->threadRunning) {
+            break;
         }
         SdioHandlePendingIrq(cntlr, dev);
         dev->irqPending = false;
@@ -880,14 +884,65 @@ static int32_t SdioIrqThreadWorker(void *data)
             (void)cntlr->ops->setSdioIrq(cntlr, true);
         }
     }
+    /* notify the destroyer that the worker has exited. */
+    (void)OsalSemPost(&dev->exitSem);
 
+    return HDF_SUCCESS;
+}
+
+static int32_t MmcCntlrInitSdioIrqSems(struct SdioDevice *dev)
+{
+    int32_t ret;
+
+    ret = OsalSemInit(&dev->sem, 0);
+    if (ret != HDF_SUCCESS) {
+        HDF_LOGE("MmcCntlrCreatSdioIrqThread: sem init fail, ret: %d!", ret);
+        return ret;
+    }
+
+    ret = OsalSemInit(&dev->exitSem, 0);
+    if (ret != HDF_SUCCESS) {
+        HDF_LOGE("MmcCntlrCreatSdioIrqThread: exit sem init fail, ret: %d!", ret);
+        (void)OsalSemDestroy(&dev->sem);
+        return ret;
+    }
+    return HDF_SUCCESS;
+}
+
+static int32_t MmcCntlrCreateSdioIrqThread(struct SdioDevice *dev)
+{
+    int32_t ret;
+    struct OsalThreadParam config = {0};
+
+    ret = OsalThreadCreate(&dev->thread, (OsalThreadEntry)SdioIrqThreadWorker, dev);
+    if (ret != HDF_SUCCESS) {
+        HDF_LOGE("MmcCntlrCreatSdioIrqThread: thread create fail, ret: %d!", ret);
+        return ret;
+    }
+
+    if (memset_s(&config, sizeof(config), 0, sizeof(config)) != EOK) {
+        HDF_LOGE("MmcCntlrCreatSdioIrqThread: memset_s fail!");
+        OsalThreadDestroy(&dev->thread);
+        return HDF_ERR_IO;
+    }
+    config.name = "SdioIrqTask";
+    config.priority = OSAL_THREAD_PRI_HIGHEST;
+    config.stackSize = SDIO_IRQ_TASK_STACK_SIZE;
+    /* set running flag before start, otherwise the worker may exit immediately. */
+    dev->threadRunning = true;
+    ret = OsalThreadStart(&dev->thread, &config);
+    if (ret != HDF_SUCCESS) {
+        HDF_LOGE("MmcCntlrCreatSdioIrqThread: thread start fail.");
+        dev->threadRunning = false;
+        OsalThreadDestroy(&dev->thread);
+        return ret;
+    }
     return HDF_SUCCESS;
 }
 
 int32_t MmcCntlrCreatSdioIrqThread(struct MmcCntlr *cntlr)
 {
     int32_t ret;
-    struct OsalThreadParam config = {0};
     struct SdioDevice *dev = NULL;
 
     if (cntlr == NULL || cntlr->curDev == NULL) {
@@ -896,36 +951,17 @@ int32_t MmcCntlrCreatSdioIrqThread(struct MmcCntlr *cntlr)
     }
 
     dev = (struct SdioDevice *)cntlr->curDev;
-    ret = OsalSemInit(&dev->sem, 0);
+    ret = MmcCntlrInitSdioIrqSems(dev);
     if (ret != HDF_SUCCESS) {
-        HDF_LOGE("MmcCntlrCreatSdioIrqThread: sem init fail, ret: %d!", ret);
         return ret;
     }
 
-    ret = OsalThreadCreate(&dev->thread, (OsalThreadEntry)SdioIrqThreadWorker, dev);
+    ret = MmcCntlrCreateSdioIrqThread(dev);
     if (ret != HDF_SUCCESS) {
-        HDF_LOGE("MmcCntlrCreatSdioIrqThread: thread create fail, ret: %d!", ret);
+        (void)OsalSemDestroy(&dev->exitSem);
         (void)OsalSemDestroy(&dev->sem);
         return ret;
     }
-
-    if (memset_s(&config, sizeof(config), 0, sizeof(config)) != EOK) {
-        HDF_LOGE("MmcCntlrCreatSdioIrqThread: memset_s fail!");
-        OsalThreadDestroy(&dev->thread);
-        (void)OsalSemDestroy(&dev->sem);
-        return HDF_ERR_IO;
-    }
-    config.name = "SdioIrqTask";
-    config.priority = OSAL_THREAD_PRI_HIGHEST;
-    config.stackSize = SDIO_IRQ_TASK_STACK_SIZE;
-    ret = OsalThreadStart(&dev->thread, &config);
-    if (ret != HDF_SUCCESS) {
-        HDF_LOGE("MmcCntlrCreatSdioIrqThread: thread start fail.");
-        OsalThreadDestroy(&dev->thread);
-        (void)OsalSemDestroy(&dev->sem);
-        return ret;
-    }
-    dev->threadRunning = true;
     if (cntlr->caps.bits.sdioIrq > 0 && cntlr->ops != NULL && cntlr->ops->setSdioIrq != NULL) {
         (void)cntlr->ops->setSdioIrq(cntlr, true);
     }
@@ -934,6 +970,7 @@ int32_t MmcCntlrCreatSdioIrqThread(struct MmcCntlr *cntlr)
 
 void MmcCntlrDestroySdioIrqThread(struct MmcCntlr *cntlr)
 {
+    int32_t ret;
     struct SdioDevice *dev = NULL;
 
     if (cntlr == NULL || cntlr->curDev == NULL) {
@@ -942,9 +979,18 @@ void MmcCntlrDestroySdioIrqThread(struct MmcCntlr *cntlr)
     }
 
     dev = (struct SdioDevice *)cntlr->curDev;
+    if (dev->threadRunning) {
+        dev->threadRunning = false;
+        /* notify the worker thread to exit and wait until it really exits. */
+        (void)OsalSemPost(&dev->sem);
+        ret = OsalSemWait(&dev->exitSem, MMC_EXIT_THREAD_TIMEOUT);
+        if (ret != HDF_SUCCESS) {
+            HDF_LOGW("MmcCntlrDestroySdioIrqThread: wait irq thread exit timeout, ret: %d!", ret);
+        }
+    }
     (void)OsalThreadDestroy(&dev->thread);
+    (void)OsalSemDestroy(&dev->exitSem);
     (void)OsalSemDestroy(&dev->sem);
-    dev->threadRunning = false;
 }
 
 void MmcCntlrNotifySdioIrqThread(struct MmcCntlr *cntlr)
