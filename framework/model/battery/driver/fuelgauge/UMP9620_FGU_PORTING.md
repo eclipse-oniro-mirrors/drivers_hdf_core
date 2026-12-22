@@ -47,18 +47,18 @@
    }
    ```
 
-   Wukong100 在 `vendor/revoview/wukong100/hdf_config/khdf/device_info/device_info.hcs` 的 `device_ump9620_fgu.device0` 中发布 FGU 设备节点。
+   Wukong100 在 `vendor/revoview/wukong100/hdf_config/khdf/device_info/device_info.hcs` 的 `battery.device_battery.device2` 中发布 FGU 设备节点。
 
    ```hcs
    policy = 2;
    priority = 70;
-   permission = 0600;
+   permission = 0664;
    moduleName = "HDF_BATTERY_UMP9620_FGU";
    serviceName = "hdf_ump9620_fgu";
    deviceMatchAttr = "wukong100_ump9620_fgu";
    ```
 
-   `/dev/hdf_ump9620_fgu` 用于确认驱动服务已发布。FGU 的硬件准备和首次采样可以晚于节点创建。节点不提供单独的读写命令，采样就绪状态和属性仍通过 `hdf_battery` 的 V6 快照查询。保留 `device_battery_management`，它负责将 `wukong100_battery` 档案和策略加载到管理器。
+   `/dev/hdf_ump9620_fgu` 用于确认驱动服务已发布。FGU 的硬件准备和首次采样可以晚于节点创建。节点不提供单独的读写命令，采样就绪状态和属性仍通过 `hdf_battery` 的 V6 快照查询。保留 `battery.device_battery.device3`，它负责将 `wukong100_battery` 档案和策略加载到管理器。
 
    产品 HCS 的 `charger.chargePolicy` 为 Wukong100 启用控制模式，通过 SC8960x 后端执行计划。`battery.estimatorPolicy` 选择 FGU 上报的容量。
 

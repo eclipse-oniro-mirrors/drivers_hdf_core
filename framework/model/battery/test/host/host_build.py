@@ -78,7 +78,8 @@ def build(work, name, sources, *, defines=(), includes=(), link=(), transport=Fa
     # Only hdf_sbuf.c needs the raw-only SBuf selection.
     for source in (UTILS / 'hdf_sbuf.c', UTILS / 'hdf_sbuf_impl_raw.c', HERE / 'common.c'):
         obj = work / (name + '-' + source.stem + '.o')
-        extra = ['-D__LITEOS__'] if source.name == 'hdf_sbuf.c' else []
+        # GCC warns about Clang's no_sanitize("cfi") in this shared HDF source.
+        extra = ['-D__LITEOS__', '-Wno-error=attributes'] if source.name == 'hdf_sbuf.c' else []
         subprocess.run([*cc, *extra, '-c', source, '-o', obj], check=True)
         objects.append(obj)
     if transport:

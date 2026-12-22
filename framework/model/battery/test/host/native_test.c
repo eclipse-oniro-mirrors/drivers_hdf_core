@@ -95,15 +95,15 @@ int32_t OpenGauge(struct HdfDeviceObject *device)
 {
     const struct HdfDriverEntry *entry = (const struct HdfDriverEntry *)g_ump9620FguEntryHdfEntry;
     const struct DeviceResourceIface *r = DeviceResourceGetIfaceInstance(HDF_CONFIG_SOURCE);
-    const struct DeviceResourceNode *host = r->GetChildNode(TestNode("hdf_manager"), "platform");
+    const struct DeviceResourceNode *host = r->GetChildNode(TestNode("hdf_manager"), "battery");
     assert(host);
-    const struct DeviceResourceNode *fgu = r->GetChildNode(host, "device_ump9620_fgu");
-    assert(fgu);
-    const struct DeviceResourceNode *node = r->GetChildNode(fgu, "device0");
+    const struct DeviceResourceNode *battery = r->GetChildNode(host, "device_battery");
+    assert(battery);
+    const struct DeviceResourceNode *node = r->GetChildNode(battery, "device2");
     const char *module, *name, *match;
     uint32_t policy, permission;
     assert(node && r->GetUint32(node, "policy", &policy, 0) == HDF_SUCCESS && policy == SERVICE_POLICY_CAPACITY);
-    assert(r->GetUint32(node, "permission", &permission, 0) == HDF_SUCCESS && permission == 0600);
+    assert(r->GetUint32(node, "permission", &permission, 0) == HDF_SUCCESS && permission == 0664);
     assert(r->GetString(node, "moduleName", &module, NULL) == HDF_SUCCESS && !strcmp(module, entry->moduleName));
     assert(r->GetString(node, "serviceName", &name, NULL) == HDF_SUCCESS && !strcmp(name, "hdf_ump9620_fgu"));
     assert(r->GetString(node, "deviceMatchAttr", &match, NULL) == HDF_SUCCESS &&
