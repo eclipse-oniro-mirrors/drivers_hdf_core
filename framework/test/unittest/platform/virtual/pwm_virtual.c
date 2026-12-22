@@ -88,16 +88,16 @@ static int32_t VirtualPwmProbe(struct VirtualPwm *virtual, struct HdfDeviceObjec
 
     virtual->supportPolarity = true;
     virtual->dev.method = &g_method;
-    virtual->dev.cfg.duty = PWM_DEFAULT_DUTY_CYCLE;
-    virtual->dev.cfg.period = PWM_DEFAULT_PERIOD;
-    virtual->dev.cfg.polarity = PWM_DEFAULT_POLARITY;
-    virtual->dev.cfg.status = PWM_DISABLE_STATUS;
-    virtual->dev.cfg.number = virtual->dev.num;
     virtual->dev.busy = false;
     if (PwmDeviceAdd(obj, &(virtual->dev)) != HDF_SUCCESS) {
         HDF_LOGE("VirtualPwmProbe: [PwmDeviceAdd] fail!");
         return HDF_FAILURE;
     }
+    virtual->dev.cfg.duty = PWM_DEFAULT_DUTY_CYCLE;
+    virtual->dev.cfg.period = PWM_DEFAULT_PERIOD;
+    virtual->dev.cfg.polarity = PWM_DEFAULT_POLARITY;
+    virtual->dev.cfg.status = PWM_DISABLE_STATUS;
+    virtual->dev.cfg.number = virtual->dev.num;
     HDF_LOGI("VirtualPwmProbe: set PwmConfig: number %u, period %u, duty %u, polarity %hhu, enable %hhu!",
         virtual->dev.cfg.number, virtual->dev.cfg.period, virtual->dev.cfg.duty,
         virtual->dev.cfg.polarity, virtual->dev.cfg.status);
