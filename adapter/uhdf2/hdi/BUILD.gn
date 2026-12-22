@@ -13,7 +13,6 @@
 
 import("//build/ohos.gni")
 import("./../../../adapter/uhdf2/uhdf.gni")
-import("//drivers/hdf_core/adapter/uhdf/hdf_hdi_lite_base_config.gni")
 
 group("uhdf_hidl_pkg") {
   deps = [ ":libhdi" ]
@@ -40,9 +39,8 @@ config("libhdi_base_pub_config") {
     "$hdf_interface_path/inner_api/hdi",
   ]
 
-  # Small-system consumers use the HdiBase without refbase. Keep the macro
-  # off by default; only joint L1 NNRT builds opt in.
-  if (defined(ohos_lite) && hdf_hdi_lite_base_enable) {
+  # Small-system consumers use the HdiBase without refbase.
+  if (defined(ohos_lite)) {
     defines = [ "HDI_LITE_BASE" ]
   }
 }
