@@ -334,7 +334,7 @@ static int32_t GpioServiceDispatch(
         case GPIO_IO_GET_NUM_BY_NAME:
             return GpioServiceIoGetNumByName(data, reply);
         default:
-            HDF_LOGE("GpioServiceDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("GpioServiceDispatch: cmd %d is not supported!", cmd);
             ret = HDF_ERR_NOT_SUPPORT;
             break;
     }

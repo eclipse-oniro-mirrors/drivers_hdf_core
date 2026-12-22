@@ -614,7 +614,7 @@ static int32_t ChipDriverInit(ChipDevice *chipDev)
     Gt1xEsdSwitch(1);
 #endif
 
-    HDF_LOGI("%s: chipDetect succ, ret = %d ", __func__, ret);
+    HDF_LOGI("%s: chipDetect success, ret = %d ", __func__, ret);
 
 #if defined(CONFIG_ARCH_SPRD) || defined(CONFIG_ARCH_ROCKCHIP) || defined(LOSCFG_PLATFORM_STM32MP157)
     HDF_LOGI("%s: do not update firmware", __func__);
@@ -824,7 +824,7 @@ static int32_t TouchGetDeviceAttr(TouchDriver *driver, struct HdfSBuf *reply)
         HDF_LOGE("%s: sbuf write dev attr failed", __func__);
     }
 
-    HDF_LOGI("%s: get dev attr succ", __func__);
+    HDF_LOGI("%s: get dev attr success", __func__);
     return HDF_SUCCESS;
 }
 
@@ -839,7 +839,7 @@ static int32_t TouchGetDeviceAbility(TouchDriver *driver, struct HdfSBuf *reply)
         HDF_LOGE("%s: sbuf write dev ability failed", __func__);
     }
 
-    HDF_LOGI("%s: get dev ability succ", __func__);
+    HDF_LOGI("%s: get dev ability success", __func__);
     return HDF_SUCCESS;
 }
 
@@ -979,7 +979,7 @@ static int32_t TouchSetupBus(TouchDriver *driver, TouchBoardCfg *config)
     }
 
     if (busType == SPI_TYPE) {
-        HDF_LOGI("%s: setup spi bus succ", __func__);
+        HDF_LOGI("%s: setup spi bus success", __func__);
         return HDF_SUCCESS;
     }
 
@@ -1181,7 +1181,7 @@ static int32_t HdfTouchDriverProbe(struct HdfDeviceObject *device)
 #if defined(CONFIG_ARCH_ROCKCHIP)
         HdfTouchDriverRegisterPowerListener(device);
 #endif
-        HDF_LOGI("%s: %s exit succ", __func__, boardCfg->attr.devName);
+        HDF_LOGI("%s: %s exit success", __func__, boardCfg->attr.devName);
         return HDF_SUCCESS;
     }
 

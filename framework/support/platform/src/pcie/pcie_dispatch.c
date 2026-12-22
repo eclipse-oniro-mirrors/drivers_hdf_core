@@ -311,7 +311,7 @@ int32_t PcieIoDispatch(struct HdfDeviceIoClient *client, int32_t cmd, struct Hdf
         case PCIE_CMD_UNREG_IRQ:
             return PcieCmdUnregisterIrq(cntlr);
         default:
-            HDF_LOGE("PcieIoDispatch: cmd %d is not support", cmd);
+            HDF_LOGE("PcieIoDispatch: cmd %d is not supported", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
 

@@ -147,11 +147,11 @@ static int32_t LinuxGpioSetIrq(struct GpioCntlr *cntlr, uint16_t local, uint16_t
     flags |= (mode & GPIO_IRQ_TRIGGER_FALLING) == 0 ? 0 : IRQF_TRIGGER_FALLING;
     flags |= (mode & GPIO_IRQ_TRIGGER_HIGH) == 0 ? 0 : IRQF_TRIGGER_HIGH;
     flags |= (mode & GPIO_IRQ_TRIGGER_LOW) == 0 ? 0 : IRQF_TRIGGER_LOW;
-    HDF_LOGI("LinuxGpioSetIrq: gona request normal irq:%d(%u)!\n", irq, gpio);
+    HDF_LOGI("LinuxGpioSetIrq: going to request normal irq:%d(%u)!\n", irq, gpio);
     ret = request_irq(irq, LinuxGpioIrqBridge, flags,
         "LinuxIrqBridge", (void *)(uintptr_t)gpio);
     if (ret != 0) {
-        HDF_LOGI("LinuxGpioSetIrq: gona request threaded irq:%d(%u)!\n", irq, gpio);
+        HDF_LOGI("LinuxGpioSetIrq: going to request threaded irq:%d(%u)!\n", irq, gpio);
         flags |= IRQF_ONESHOT;
         ret = request_threaded_irq(irq, LinuxGpioIrqBridge, LinuxGpioIrqDummy, flags,
             "LinuxIrqBridge", (void *)(uintptr_t)gpio);
@@ -177,7 +177,7 @@ static int32_t LinuxGpioUnsetIrq(struct GpioCntlr *cntlr, uint16_t local)
         HDF_LOGE("LinuxGpioUnsetIrq: gpio(%u) to irq fail:%d!", gpio, irq);
         return HDF_ERR_BSP_PLT_API_ERR;
     }
-    HDF_LOGI("LinuxGpioUnsetIrq: gona free irq:%d!\n", irq);
+    HDF_LOGI("LinuxGpioUnsetIrq: going to free irq:%d!\n", irq);
     free_irq(irq, (void *)(uintptr_t)gpio);
     return HDF_SUCCESS;
 }
@@ -270,7 +270,7 @@ static int LinuxGpioMatchProbe(struct gpio_chip *chip, void *data)
         return ret;
     }
 
-    HDF_LOGI("LinuxGpioMatchProbe: add gpio controller(start:%d, count:%u) succeed!",
+    HDF_LOGI("LinuxGpioMatchProbe: add gpio controller(start:%d, count:%u) succeeded!",
         cntlr->start, cntlr->count);
     return 0; // return 0 to continue
 }
@@ -309,7 +309,7 @@ static int LinuxGpioMatchRelease(struct gpio_chip *chip, void *data)
     }
     GpioCntlrPut(cntlr); // !!! be careful to keep the reference count balanced
 
-    HDF_LOGI("LinuxGpioMatchRelease: gona remove gpio controller(start:%d, count:%u)",
+    HDF_LOGI("LinuxGpioMatchRelease: going to remove gpio controller(start:%d, count:%u)",
         cntlr->start, cntlr->count);
     GpioCntlrRemove(cntlr);
     OsalMemFree(cntlr);

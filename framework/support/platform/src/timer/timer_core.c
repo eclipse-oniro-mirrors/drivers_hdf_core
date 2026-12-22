@@ -459,7 +459,7 @@ static int32_t TimerIoDispatch(struct HdfDeviceIoClient *client, int cmd, struct
             break;
         default:
             ret = HDF_ERR_NOT_SUPPORT;
-            HDF_LOGE("TimerIoDispatch: cmd[%d] is not support!", cmd);
+            HDF_LOGE("TimerIoDispatch: cmd[%d] is not supported!", cmd);
             break;
     }
     return ret;

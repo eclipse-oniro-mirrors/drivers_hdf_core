@@ -222,7 +222,7 @@ int32_t AudioUsbDmaBufFree(struct PlatformData *data, const enum AudioStreamType
 int32_t AudioUsbDmaRequestChannel(const struct PlatformData *data, const enum AudioStreamType streamType)
 {
     (void)data;
-    AUDIO_DEVICE_LOG_DEBUG("sucess");
+    AUDIO_DEVICE_LOG_DEBUG("success");
     return HDF_SUCCESS;
 }
 

@@ -646,7 +646,7 @@ int32_t I3cCntlrFreeIbi(struct I3cCntlr *cntlr, uint16_t addr)
 
     device = I3cGetDeviceByAddr(cntlr, addr);
     if (device == NULL || device->ibi == NULL) {
-        HDF_LOGE("I3cCntlrFreeIbi: invaild device!");
+        HDF_LOGE("I3cCntlrFreeIbi: invalid device!");
         return HDF_ERR_INVALID_OBJECT;
     }
 

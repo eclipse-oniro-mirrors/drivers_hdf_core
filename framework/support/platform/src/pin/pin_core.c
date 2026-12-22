@@ -117,7 +117,7 @@ struct PinDesc *PinCntlrGetPinDescByName(const char *pinName)
             }
             if (!strcmp(cntlr->pins[num].pinName, pinName)) {
                 PinCntlrListPut();
-                HDF_LOGI("PinCntlrGetPinDescByName: cntlr->pins[%d].pinName is %s!", num, cntlr->pins[num].pinName);
+                HDF_LOGI("PinCntlrGetPinDescByName: cntlr->pins[%u].pinName is %s!", num, cntlr->pins[num].pinName);
                 return &cntlr->pins[num];
             }
         }
@@ -691,7 +691,7 @@ int32_t PinIoManagerDispatch(struct HdfDeviceIoClient *client, int cmd, struct H
             return PinIoGetFunc(data, reply);
         default:
             ret = HDF_ERR_NOT_SUPPORT;
-            HDF_LOGE("PinIoManagerDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("PinIoManagerDispatch: cmd %d is not supported!", cmd);
             break;
     }
     return ret;

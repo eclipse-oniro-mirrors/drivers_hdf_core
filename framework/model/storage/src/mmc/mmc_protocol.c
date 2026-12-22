@@ -4197,7 +4197,7 @@ int32_t MmcDoDetect(struct MmcCntlr *cntlr)
     }
 
     if (error == HDF_SUCCESS) {
-        HDF_LOGD("MmcDoDetect: host%d detect succ!", cntlr->index);
+        HDF_LOGD("MmcDoDetect: host%d detect success!", cntlr->index);
         return error;
     }
 

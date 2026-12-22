@@ -311,7 +311,7 @@ static const struct UsbMixerNameMap *AudioUsbFindMap(
 static int32_t AudioUsbCheckMappedName(const struct UsbMixerNameMap *usbMixerNameMap, char *buf, int32_t bufLen)
 {
     if (usbMixerNameMap == NULL || usbMixerNameMap->name == NULL) {
-        return 0; /* 0 for usbMixerNameMap name lenght */
+        return 0; /* 0 for usbMixerNameMap name length */
     }
 
     bufLen--;
@@ -956,7 +956,7 @@ static int32_t AudioUsbParseTermProcUnit(
     term->id = id;
 
     if (protocol == UAC_VERSION_3) {
-        AUDIO_DRIVER_LOG_INFO("UAC_VERSION_3 is not support");
+        AUDIO_DRIVER_LOG_INFO("UAC_VERSION_3 is not supported");
         return HDF_SUCCESS;
     }
     if (!term->channels) {

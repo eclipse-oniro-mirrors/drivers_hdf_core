@@ -288,7 +288,7 @@ static void TimerLoopTest1(uintptr_t arg)
     if ((g_timer1Cnt >= 1) && (g_timer1Cnt != HDF_TIMER_TEST_MODIFY + 1)) {
         OsalGetTime(&hdfTs1);
         OsalDiffTime(&hdfTs2, &hdfTs1, &hdfTsDiff);
-        HDF_LOGE("%s %d %d %d %d %d", __func__, g_timer1Cnt, para, (int32_t)hdfTsDiff.sec,
+        HDF_LOGE("%s %u %u %d %d %d", __func__, g_timer1Cnt, para, (int32_t)hdfTsDiff.sec,
             (int32_t)hdfTsDiff.usec, g_timerPeriod1);
         UT_TEST_CHECK_RET(!OsalCheckTime(&hdfTsDiff, g_timerPeriod1), OSAL_TIMER_PERIOD_CHECK);
         UT_TEST_CHECK_RET(g_timerPeriod1 != para, OSAL_TIMER_PARA_CHECK);
@@ -334,7 +334,7 @@ static void TimerLoopTest2(uintptr_t arg)
     if ((g_timer2Cnt >= 1) && (g_timer2Cnt != HDF_TIMER_TEST_MODIFY + 1)) {
         OsalGetTime(&hdfTs1);
         OsalDiffTime(&hdfTs2, &hdfTs1, &hdfTsDiff);
-        HDF_LOGE("%s %d %d %d %d %d", __func__, g_timer2Cnt, para, (int32_t)hdfTsDiff.sec,
+        HDF_LOGE("%s %u %u %d %d %d", __func__, g_timer2Cnt, para, (int32_t)hdfTsDiff.sec,
             (int32_t)hdfTsDiff.usec, g_timerPeriod2);
 
         UT_TEST_CHECK_RET(!OsalCheckTime(&hdfTsDiff, g_timerPeriod2), OSAL_TIMER_PERIOD_CHECK);
@@ -447,7 +447,7 @@ static void OsaFWTest(int flag)
     (void)memset_s(&block, sizeof(block), 0, sizeof(block));
     ret = OsalReadFirmware(&fw, &block);
     UT_TEST_CHECK_RET(ret != HDF_SUCCESS, OSAL_FW_READ);
-    HDF_LOGE("%s %d %d", name, block.dataSize, block.curOffset);
+    HDF_LOGE("%s %u %u", name, block.dataSize, block.curOffset);
     UT_TEST_CHECK_RET(memcmp(block.data, fwBuf, block.dataSize) != 0, OSAL_FW_DATA_CHECK);
 #if defined(__LITEOS__)
     ret = OsalSeekFirmware(&fw, HDF_FILE_SEEK_TEST);
@@ -991,7 +991,7 @@ int OsaTestALLResult(void)
     int index;
     for (index = 0; index < OSAL_TEST_CASE_CNT; index++) {
         if (g_osalTestCases[index] != 0) {
-            HDF_LOGE("%s %d %d", __func__, g_osalTestCases[index], index);
+            HDF_LOGE("%s %u %u", __func__, g_osalTestCases[index], index);
             return 1;
         }
     }

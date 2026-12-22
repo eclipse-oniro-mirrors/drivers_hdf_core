@@ -343,7 +343,7 @@ static int32_t HdfFocalChipInit(struct HdfDeviceObject *device)
     g_touchData->timer.expires = jiffies + msecs_to_jiffies(POLL_INTERVAL_MS);
     add_timer(&g_touchData->timer);
 
-    HDF_LOGI("%s: exit succ, chipName = %s", __func__, chipCfg->chipName);
+    HDF_LOGI("%s: exit success, chipName = %s", __func__, chipCfg->chipName);
     return HDF_SUCCESS;
 }
 

@@ -37,7 +37,7 @@ std::string ASTPointerType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "void*";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTPointerType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "void*";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 } // namespace HDI

@@ -64,7 +64,7 @@ void PlatformTraceReset(void)
 static void TraceMeanPrint(void)
 {
     uint32_t i = 0;
-    dprintf("********trace moudle and function explain:********\t");
+    dprintf("********trace module and function explain:********\t");
     const struct PlatformTraceModuleExplain *explains = PlatformTraceModuleExplainGetAll();
     int32_t size = PlatformTraceModuleExplainCount();
     for (i = 0; i < size; i++) {

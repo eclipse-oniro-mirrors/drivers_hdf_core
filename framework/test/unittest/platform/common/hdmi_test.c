@@ -221,7 +221,7 @@ static int32_t HdmiTestEntry(struct HdmiTester *tester, int32_t cmd)
     }
     if (!isFind) {
         ret = HDF_ERR_NOT_SUPPORT;
-        HDF_LOGE("HdmiTestEntry: cmd %d is not support!", cmd);
+        HDF_LOGE("HdmiTestEntry: cmd %d is not supported!", cmd);
     }
     HdmiTestReleaseHandle(tester->handle);
     return ret;

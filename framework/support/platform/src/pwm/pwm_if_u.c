@@ -222,7 +222,7 @@ static int32_t PwmConfigTransSet(DevHandle handle, enum PwmSetConfigType type, s
             nowCfg.status = config->status;
             break;
         default:
-            HDF_LOGE("PwmConfigTransSet: type %d is not support!", type);
+            HDF_LOGE("PwmConfigTransSet: type %d is not supported!", type);
             return HDF_ERR_NOT_SUPPORT;
     }
 

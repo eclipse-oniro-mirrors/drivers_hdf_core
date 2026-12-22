@@ -324,7 +324,7 @@ static int32_t HdfInfraredDriverInit(struct HdfDeviceObject *device)
         OsalMemFree(infraredCfg);
         return HDF_FAILURE;
     }
-    HDF_LOGI("%s: exit succ!", __func__);
+    HDF_LOGI("%s: exit success!", __func__);
     return HDF_SUCCESS;
 }
 

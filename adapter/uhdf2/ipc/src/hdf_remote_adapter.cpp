@@ -523,7 +523,7 @@ int HdfRemoteAdapterDefaultDispatch(struct HdfRemoteService *service,
     }
 
     if (holder->remote_ == nullptr) {
-        HDF_LOGE("%{public}s: invaild holder, holder->remote is nullptr", __func__);
+        HDF_LOGE("%{public}s: invalid holder, holder->remote is nullptr", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
 

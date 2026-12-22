@@ -98,7 +98,7 @@ std::string ASTEnumType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("enum %s", name_.c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -114,7 +114,7 @@ std::string ASTEnumType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("%s", GetNameWithNamespace(namespace_, name_).c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

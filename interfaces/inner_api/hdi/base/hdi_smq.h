@@ -375,7 +375,7 @@ void SharedMemQueue<T>::Init(bool resetWriteOffset)
         writeOffset_->store(0, std::memory_order_release);
     }
     readOffset_->store(0, std::memory_order_release);
-    HDF_LOGI("smq init succ");
+    HDF_LOGI("smq init success");
     status = HDF_SUCCESS;
 }
 
@@ -476,7 +476,7 @@ int SharedMemQueue<T>::Write(const T *data, size_t count, int64_t waitTimeNanoSe
         return HDF_ERR_INVALID_OBJECT;
     }
     if (meta_->GetType() != SmqType::SYNCED_SMQ) {
-        HDF_LOGE("unsynecd smq not support blocking write");
+        HDF_LOGE("unsynced smq not support blocking write");
         return HDF_ERR_NOT_SUPPORT;
     }
 
@@ -529,7 +529,7 @@ int SharedMemQueue<T>::Reset()
     }
     // do not invoke this function in multi-thread in same side
     if (meta_->GetType() != SmqType::SYNCED_SMQ) {
-        HDF_LOGW("unsynecd smq reset status");
+        HDF_LOGW("unsynced smq reset status");
         readOffset_->exchange(writeOffset_->load(std::memory_order_acquire));
         return HDF_SUCCESS;
     }
@@ -556,7 +556,7 @@ int SharedMemQueue<T>::Read(T *data, size_t count, int64_t waitTimeNanoSec)
         return HDF_ERR_INVALID_OBJECT;
     }
     if (meta_->GetType() != SmqType::SYNCED_SMQ) {
-        HDF_LOGE("unsynecd smq not support blocking read");
+        HDF_LOGE("unsynced smq not support blocking read");
         return HDF_ERR_NOT_SUPPORT;
     }
 
@@ -626,7 +626,7 @@ int SharedMemQueue<T>::WriteNonBlocking(const T *data, size_t count)
     if (count > avalidWrite && meta_->GetType() == SmqType::SYNCED_SMQ) {
         // synced smq can not overflow write
         HDF_LOGD("No sufficient space to write, try to write %{public}zu data, but currently "
-            "maximum writen space is %{public}zu.", count, avalidWrite);
+            "maximum written space is %{public}zu.", count, avalidWrite);
         return -E2BIG;
     }
 

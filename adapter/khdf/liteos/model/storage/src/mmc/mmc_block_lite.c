@@ -147,7 +147,7 @@ static ssize_t LiteosBlockWrite(FAR struct Vnode *vnode, FAR const unsigned char
     }
 
     if (secStart >= max || nSecs >= max) {
-        HDF_LOGE("LiteosBlockWrite: secStart or nSecs is invaild!");
+        HDF_LOGE("LiteosBlockWrite: secStart or nSecs is invalid!");
         return HDF_ERR_INVALID_PARAM;
     }
 

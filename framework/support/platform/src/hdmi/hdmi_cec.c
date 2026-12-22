@@ -461,7 +461,7 @@ void HdmiCecEncodingRecordOnMsg(struct HdmiCecMsg *msg, struct HdmiCecRecordSour
             HdmiCecEncodingRecordOnExtPhyAddr(msg, src->data.extPhyAddr);
             break;
         default:
-            HDF_LOGE("cec record on: type %d unknow", src->type);
+            HDF_LOGE("cec record on: type %d unknown", src->type);
     }
 
     if (response == true) {

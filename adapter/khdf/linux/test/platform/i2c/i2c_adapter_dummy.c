@@ -59,7 +59,7 @@ static int32_t DummyI2cTransEcho(struct I2cCntlr *cntlr, struct I2cMsg *msgs, in
         return HDF_ERR_INVALID_OBJECT;
     }
     if (msgs == NULL || count <= 0) {
-        HDF_LOGE("%s: err params! count:%d", __func__, count);
+        HDF_LOGE("%s: err params! count:%u", __func__, count);
         return HDF_ERR_INVALID_PARAM;
     }
 

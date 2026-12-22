@@ -176,7 +176,7 @@ static int32_t UartWriteTest(struct UartTester *tester)
     int32_t ret;
 
     ret = UartWrite(tester->handle, tester->config.wbuf, tester->config.len);
-    HDF_LOGD("UartWriteTest: len is %d", tester->config.len);
+    HDF_LOGD("UartWriteTest: len is %u", tester->config.len);
     if (ret != HDF_SUCCESS) {
         HDF_LOGE("UartWriteTest: write fail!");
         return HDF_FAILURE;

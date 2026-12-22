@@ -126,7 +126,7 @@ static int32_t InitI2cDevice(struct I2cDevice *device)
 
     ret = hal_i2c_open(i2cPort, i2cConfig);
     if (ret == HDF_SUCCESS) {
-        HDF_LOGD("open %u i2c succ.\r\n", i2cPort);
+        HDF_LOGD("open %u i2c success.\r\n", i2cPort);
     }
     OsalMutexUnlock(&device->mutex);
     return ret;

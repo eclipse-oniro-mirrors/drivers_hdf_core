@@ -188,7 +188,7 @@ static int32_t UartDevIoctl(struct file *filep, int32_t cmd, unsigned long arg)
             ret = LOS_OK;
             break;
         default:
-            HDF_LOGE("UartDevIoctl: cmd %d is not support!", cmd);
+            HDF_LOGE("UartDevIoctl: cmd %d is not supported!", cmd);
             ret = HDF_ERR_NOT_SUPPORT;
             break;
     }
@@ -236,22 +236,22 @@ static void UartAddRemoveDev(struct UartHost *host, bool add)
         HDF_LOGE("UartAddRemoveDev: OsalMemCalloc error!");
         return;
     }
-    ret = snprintf_s(devName, MAX_DEV_NAME_SIZE + 1, MAX_DEV_NAME_SIZE, "/dev/uartdev-%d", host->num);
+    ret = snprintf_s(devName, MAX_DEV_NAME_SIZE + 1, MAX_DEV_NAME_SIZE, "/dev/uartdev-%u", host->num);
     if (ret < 0) {
         HDF_LOGE("UartAddRemoveDev snprintf_s fail!");
         OsalMemFree(devName);
         return;
     }
     if (add) {
-        HDF_LOGI("create /dev/uartdev-%d", host->num);
+        HDF_LOGI("create /dev/uartdev-%u", host->num);
         if (register_driver(devName, &g_uartDevFops, HDF_UART_FS_MODE, host) != HDF_SUCCESS) {
-            HDF_LOGE("UartAddRemoveDev: gen /dev/uartdev-%d fail!", host->num);
+            HDF_LOGE("UartAddRemoveDev: gen /dev/uartdev-%u fail!", host->num);
             OsalMemFree(devName);
             return;
         }
     } else {
         if (unregister_driver(devName) != HDF_SUCCESS) {
-            HDF_LOGE("UartAddRemoveDev: remove /dev/uartdev-%d fail!", host->num);
+            HDF_LOGE("UartAddRemoveDev: remove /dev/uartdev-%u fail!", host->num);
             OsalMemFree(devName);
             return;
         }

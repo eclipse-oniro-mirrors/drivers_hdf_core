@@ -30,7 +30,7 @@ static int32_t TimerTestDispatch(struct HdfDeviceIoClient *client, int cmd, stru
             return HDF_ERR_IO;
         }
     } else {
-        HDF_LOGE("TimerTestDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("TimerTestDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 

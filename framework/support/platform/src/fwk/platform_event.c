@@ -224,7 +224,7 @@ static int32_t PlatformEventAsyncCallback(struct PlatformEventWaiter *waiter, in
         return HDF_ERR_INVALID_PARAM;
     }
 
-    // gona do it in thread context later ...
+    // going to do it in thread context later ...
     return listener->cb(listener, (uint32_t)events & listener->mask);
 }
 

@@ -72,7 +72,7 @@ std::string ASTMapType::EmitCppType(TypeMode mode) const
             return StringHelper::Format(
                 "std::map<%s, %s>", keyType_->EmitCppType().c_str(), valueType_->EmitCppType().c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

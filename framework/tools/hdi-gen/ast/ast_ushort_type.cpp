@@ -37,7 +37,7 @@ std::string ASTUshortType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "uint16_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTUshortType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "uint16_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

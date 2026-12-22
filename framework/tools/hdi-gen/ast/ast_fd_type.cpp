@@ -37,7 +37,7 @@ std::string ASTFdType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "int";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTFdType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "int";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

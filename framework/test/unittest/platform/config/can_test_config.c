@@ -21,7 +21,7 @@ static int32_t CanTestDispatch(struct HdfDeviceIoClient *client, int cmd, struct
     HDF_LOGD("CanTestDispatch: enter!");
 
     if (cmd != 0) {
-        HDF_LOGE("CanTestDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("CanTestDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 

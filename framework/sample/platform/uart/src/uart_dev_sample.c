@@ -30,7 +30,7 @@ static int32_t UartSampleDevOpen(struct file *filep)
         HDF_LOGE("%s: host is NULL", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
-    HDF_LOGI("%s: open uart%d success", __func__, host->num);
+    HDF_LOGI("%s: open uart%u success", __func__, host->num);
     return HDF_SUCCESS;
 }
 
@@ -47,7 +47,7 @@ static int32_t UartSampleRelease(struct file *filep)
         HDF_LOGE("%s: host is NULL", __func__);
         return HDF_ERR_INVALID_PARAM;
     }
-    HDF_LOGI("%s: close uart%d success", __func__, host->num);
+    HDF_LOGI("%s: close uart%u success", __func__, host->num);
     return HDF_SUCCESS;
 }
 
@@ -158,7 +158,7 @@ static void AddRemoveUartDev(struct UartHost *host, bool add)
         HDF_LOGE("%s: OsalMemCalloc error", __func__);
         return;
     }
-    ret = snprintf_s(devName, MAX_DEV_NAME_SIZE + 1, MAX_DEV_NAME_SIZE, "/dev/uartdev-%d", host->num);
+    ret = snprintf_s(devName, MAX_DEV_NAME_SIZE + 1, MAX_DEV_NAME_SIZE, "/dev/uartdev-%u", host->num);
     if (ret < 0) {
         HDF_LOGE("%s: snprintf_s failed", __func__);
         OsalMemFree(devName);
@@ -166,13 +166,13 @@ static void AddRemoveUartDev(struct UartHost *host, bool add)
     }
     if (add) {
         if (register_driver(devName, &g_uartSampleDevFops, HDF_UART_FS_MODE, host) != HDF_SUCCESS) {
-            HDF_LOGE("%s: gen /dev/uartdev-%d fail!", __func__, host->num);
+            HDF_LOGE("%s: gen /dev/uartdev-%u fail!", __func__, host->num);
             OsalMemFree(devName);
             return;
         }
     } else {
         if (unregister_driver(devName) != HDF_SUCCESS) {
-            HDF_LOGE("%s: remove /dev/uartdev-%d fail!", __func__, host->num);
+            HDF_LOGE("%s: remove /dev/uartdev-%u fail!", __func__, host->num);
             OsalMemFree(devName);
             return;
         }

@@ -51,7 +51,7 @@ std::string ASTSmqType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("std::shared_ptr<SharedMemQueue<%s>>", innerType_->EmitCppType().c_str());
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -153,7 +153,7 @@ std::string ASTAshmemType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return StringHelper::Format("sptr<Ashmem>");
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

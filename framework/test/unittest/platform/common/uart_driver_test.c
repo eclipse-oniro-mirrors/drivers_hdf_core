@@ -64,7 +64,7 @@ static int32_t UartTestDispatch(struct HdfDeviceIoClient *client, int cmd, struc
             return HDF_ERR_IO;
         }
     } else {
-        HDF_LOGE("UartTestDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("UartTestDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
     return HDF_SUCCESS;

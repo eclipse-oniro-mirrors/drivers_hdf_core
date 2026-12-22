@@ -70,7 +70,7 @@ static int32_t DmacCntlrCheckParam(struct DmaCntlr *cntlr)
         return HDF_ERR_INVALID_OBJECT;
     }
     if (cntlr->maxTransSize == 0) {
-        HDF_LOGE("DmacCntlrCheckParam: maxTransSize is invaild!");
+        HDF_LOGE("DmacCntlrCheckParam: maxTransSize is invalid!");
         return HDF_ERR_INVALID_OBJECT;
     }
     if (cntlr->channelNum == 0 || cntlr->channelNum > DMAC_CHAN_NUM_MAX) {

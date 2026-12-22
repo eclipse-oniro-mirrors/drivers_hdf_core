@@ -178,7 +178,7 @@ int32_t UartIoDispatch(struct HdfDeviceIoClient *client, int cmd, struct HdfSBuf
         case UART_IO_SET_TRANSMODE:
             return UartIoSetTransMode(host, data);
         default:
-            HDF_LOGE("UartIoDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("UartIoDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
 }

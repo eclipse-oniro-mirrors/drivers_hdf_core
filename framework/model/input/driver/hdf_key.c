@@ -198,7 +198,7 @@ static int32_t HdfKeyDriverInit(struct HdfDeviceObject *device)
     if (ret != HDF_SUCCESS) {
         goto EXIT;
     }
-    HDF_LOGI("%s: exit succ!", __func__);
+    HDF_LOGI("%s: exit success!", __func__);
     return HDF_SUCCESS;
 
 EXIT:

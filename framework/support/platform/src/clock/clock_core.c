@@ -52,7 +52,7 @@ static const struct ClockLockMethod g_clockLockOpsDefault = {
 static inline int32_t ClockDeviceLock(struct ClockDevice *device)
 {
     if (device->lockOps == NULL || device->lockOps->lock == NULL) {
-        HDF_LOGE("ClockDeviceLock: clock device lock is not support!");
+        HDF_LOGE("ClockDeviceLock: clock device lock is not supported!");
         return HDF_ERR_NOT_SUPPORT;
     }
     return device->lockOps->lock(device);
@@ -804,7 +804,7 @@ static int32_t ClockManagerDispatch(struct HdfDeviceIoClient *client, int cmd, s
             return ClockManagerGetParent(data, reply);
             break;
         default:
-            HDF_LOGE("ClockManagerDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("ClockManagerDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
     return HDF_SUCCESS;

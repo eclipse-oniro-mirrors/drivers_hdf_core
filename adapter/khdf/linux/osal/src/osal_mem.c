@@ -82,7 +82,7 @@ void *OsalMemAlloc(size_t size)
 
 	base = osal_mem_alloc(size, &type);
 	if (base == NULL) {
-		HDF_LOGE("%s malloc fail %d", __func__, size);
+		HDF_LOGE("%s malloc fail %u", __func__, size);
 		return NULL;
 	}
 
@@ -131,7 +131,7 @@ void *OsalMemAllocAlign(size_t alignment, size_t size)
 
 	base = osal_mem_alloc(size + alignment, &type);
 	if (base == NULL) {
-		HDF_LOGE("%s malloc fail %d", __func__, size);
+		HDF_LOGE("%s malloc fail %u", __func__, size);
 		return NULL;
 	}
 

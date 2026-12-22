@@ -37,7 +37,7 @@ std::string ASTFloatType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "float";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTFloatType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "float";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

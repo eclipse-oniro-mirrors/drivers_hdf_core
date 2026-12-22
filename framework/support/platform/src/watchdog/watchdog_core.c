@@ -365,7 +365,7 @@ static int32_t WatchdogIoDispatch(struct HdfDeviceIoClient *client, int cmd,
         case WATCHDOG_IO_FEED:
             return WatchdogCntlrFeed(cntlr);
         default:
-            HDF_LOGE("WatchdogIoDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("WatchdogIoDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
 }

@@ -126,7 +126,7 @@ static void UartDmaRxHandler(uint32_t xferSize, int dmaError, union HAL_UART_IRQ
     (void)status;
     len = kfifo_put(&g_uartCtx[HAL_UART_ID_0].fifo, g_uartCtx[HAL_UART_ID_0].buffer, xferSize);
     if (len < xferSize) {
-        HDF_LOGE("%s ringbuf is full have %d need %d\r", __FUNCTION__, (int)len, (int)xferSize);
+        HDF_LOGE("%s ringbuf is full have %u need %u\r", __FUNCTION__, (int)len, (int)xferSize);
         return;
     }
 
@@ -150,7 +150,7 @@ static void Uart1DmaRxHandler(uint32_t xferSize, int dmaError, union HAL_UART_IR
     (void)status;
     len = kfifo_put(&g_uartCtx[HAL_UART_ID_1].fifo, g_uartCtx[HAL_UART_ID_1].buffer, xferSize);
     if (len < xferSize) {
-        HDF_LOGE("%s ringbuf is full have %d need %d\r", __FUNCTION__, (int)len, (int)xferSize);
+        HDF_LOGE("%s ringbuf is full have %u need %u\r", __FUNCTION__, (int)len, (int)xferSize);
         return;
     }
     (void)memset_s(g_uartCtx[HAL_UART_ID_1].buffer, UART_DMA_RING_BUFFER_SIZE, 0, UART_DMA_RING_BUFFER_SIZE);
@@ -172,7 +172,7 @@ static void Uart2DmaRxHandler(uint32_t xferSize, int dmaError, union HAL_UART_IR
     uint32_t len ;
     len = kfifo_put(&g_uartCtx[HAL_UART_ID_2].fifo, g_uartCtx[HAL_UART_ID_2].buffer, xferSize);
     if (len < xferSize) {
-        HDF_LOGE("%s ringbuf is full have %d need %d\r", __FUNCTION__, (int)len, (int)xferSize);
+        HDF_LOGE("%s ringbuf is full have %u need %u\r", __FUNCTION__, (int)len, (int)xferSize);
         return;
     }
 

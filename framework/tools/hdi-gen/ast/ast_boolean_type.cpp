@@ -37,7 +37,7 @@ std::string ASTBooleanType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "bool";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTBooleanType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "bool";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

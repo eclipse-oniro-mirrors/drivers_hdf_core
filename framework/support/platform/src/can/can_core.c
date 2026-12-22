@@ -154,7 +154,7 @@ int32_t CanCntlrDelRxBox(struct CanCntlr *cntlr, struct CanRxBox *rxBox)
         }
     }
     (void)OsalMutexUnlock(&cntlr->rboxListLock);
-    HDF_LOGE("CanCntlrDelRxBox: del rxBox is not support!");
+    HDF_LOGE("CanCntlrDelRxBox: del rxBox is not supported!");
     return HDF_ERR_NOT_SUPPORT;
 }
 
@@ -193,7 +193,7 @@ int32_t CanCntlrOnNewMsg(struct CanCntlr *cntlr, const struct CanMsg *msg)
     }
     *copy = *msg;
 
-    return CanCntlrMsgDispatch(cntlr, copy); // gona call in thread context later ...
+    return CanCntlrMsgDispatch(cntlr, copy); // going to call in thread context later ...
 }
 
 int32_t CanCntlrOnNewMsgIrqSafe(struct CanCntlr *cntlr, const struct CanMsg *msg)

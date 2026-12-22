@@ -124,7 +124,7 @@ static int32_t CreateDeviceNode(InputDevice *inputDev)
         inputDev->hdfDevObj->priv = (void *)inputDev;
     }
 
-    HDF_LOGI("%s: create node succ, devId is %d ", __func__, inputDev->devId);
+    HDF_LOGI("%s: create node success, devId is %d ", __func__, inputDev->devId);
     return HDF_SUCCESS;
 }
 
@@ -135,7 +135,7 @@ static void DeleteDeviceNode(InputDevice *inputDev)
         HdfDeviceObjectRelease(inputDev->hdfDevObj);
     }
 
-    HDF_LOGI("%s: delete node succ, devId is %d", __func__, inputDev->devId);
+    HDF_LOGI("%s: delete node success, devId is %d", __func__, inputDev->devId);
 }
 
 static void AddInputDevice(InputDevice *inputDev)
@@ -357,7 +357,7 @@ int32_t RegisterInputDevice(InputDevice *inputDev)
 #endif // __LITEOS_M__
     AddInputDevice(inputDev);
     OsalMutexUnlock(&g_inputManager->mutex);
-    HDF_LOGI("%s: exit succ, devCount is %d", __func__, g_inputManager->devCount);
+    HDF_LOGI("%s: exit success, devCount is %d", __func__, g_inputManager->devCount);
     return HDF_SUCCESS;
 
 EXIT1:
@@ -403,7 +403,7 @@ void UnregisterInputDevice(InputDevice *inputDev)
     OsalMemFree(inputDev);
     inputDev = NULL;
     OsalMutexUnlock(&g_inputManager->mutex);
-    HDF_LOGI("%s: exit succ, devCount is %d", __func__, g_inputManager->devCount);
+    HDF_LOGI("%s: exit success, devCount is %d", __func__, g_inputManager->devCount);
     return;
 
 EXIT:
@@ -510,7 +510,7 @@ static int32_t HdfInputManagerInit(struct HdfDeviceObject *device)
     }
     g_inputManager->initialized = true;
     g_inputManager->hdfDevObj = device;
-    HDF_LOGI("%s: exit succ", __func__);
+    HDF_LOGI("%s: exit success", __func__);
     return HDF_SUCCESS;
 }
 

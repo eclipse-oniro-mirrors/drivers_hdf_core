@@ -168,7 +168,7 @@ static struct PlatformUserListener *PlatformUserListenerInit(
     }
 
     userListener->listener = listener;
-    userListener->moudle = manager->moudle;
+    userListener->module = manager->module;
     userListener->num = num;
     userListener->data = data;
 
@@ -181,7 +181,7 @@ static struct PlatformUserListener *PlatformUserListenerInit(
         return NULL;
     }
 
-    HDF_LOGD("PlatformUserListenerInit: get listener for %d %d success!", manager->moudle, num);
+    HDF_LOGD("PlatformUserListenerInit: get listener for %u %u success!", manager->module, num);
     return userListener;
 }
 
@@ -234,7 +234,7 @@ void PlatformUserListenerDestory(struct PlatformUserListenerManager *manager, ui
     }
     DLIST_FOR_EACH_ENTRY_SAFE(pos, tmp, &manager->listeners, struct PlatformUserListener, node) {
         if (pos->num == num) {
-            HDF_LOGD("PlatformUserListenerDestory: node [%d][%d] find, then del!", manager->moudle, num);
+            HDF_LOGD("PlatformUserListenerDestory: node [%u][%u] find, then del!", manager->module, num);
             if (HdfDeviceUnregisterEventListener(manager->service, pos->listener) != HDF_SUCCESS) {
                 HDF_LOGE("PlatformUserListenerDestory: unregister fail!");
                 (void)OsalMutexUnlock(&manager->lock);
@@ -251,7 +251,7 @@ void PlatformUserListenerDestory(struct PlatformUserListenerManager *manager, ui
     (void)OsalMutexUnlock(&manager->lock);
 }
 
-struct PlatformUserListenerManager *PlatformUserListenerManagerGet(enum PlatformModuleType moudle)
+struct PlatformUserListenerManager *PlatformUserListenerManagerGet(enum PlatformModuleType module)
 {
     struct PlatformUserListenerManager *manager = OsalMemCalloc(sizeof(struct PlatformUserListenerManager));
 
@@ -260,15 +260,15 @@ struct PlatformUserListenerManager *PlatformUserListenerManagerGet(enum Platform
         return NULL;
     }
 
-    manager->moudle = moudle;
+    manager->module = module;
     DListHeadInit(&manager->listeners);
     if (OsalMutexInit(&manager->lock) != HDF_SUCCESS) {
-        HDF_LOGE("PlatformUserListenerManagerGet: moudle %d OsalSpinInit fail!", moudle);
+        HDF_LOGE("PlatformUserListenerManagerGet: module %d OsalSpinInit fail!", module);
         OsalMemFree(manager);
         return NULL;
     }
 
-    HDF_LOGD("PlatformUserListenerManagerGet: moudle %d success!", moudle);
+    HDF_LOGD("PlatformUserListenerManagerGet: module %d success!", module);
     return manager;
 }
 

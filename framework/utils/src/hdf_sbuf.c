@@ -20,7 +20,7 @@
 #define HDF_SBUF_DEFAULT_SIZE 256
 #define HDF_SBUF_IMPL_CHECK_RETURN(sbuf, api, retCode) do {          \
         if ((sbuf) == NULL || (sbuf)->impl == NULL) {                    \
-            HDF_LOGE("%s: invalid sbuf object", __func__);           \
+            HDF_LOGE("%{public}s: invalid sbuf object", __func__);           \
             return retCode;                                          \
         }                                                            \
         if ((sbuf)->impl->api == NULL) {                               \
@@ -31,7 +31,7 @@
 
 #define HDF_SBUF_IMPL_CHECK_RETURN_VOID(sbuf, api) do {              \
         if ((sbuf) == NULL || (sbuf)->impl == NULL) {                    \
-            HDF_LOGE("%s: invalid sbuf object", __func__);           \
+            HDF_LOGE("%{public}s: invalid sbuf object", __func__);           \
             return;                                                  \
         }                                                            \
         if ((sbuf)->impl->api == NULL) {                               \

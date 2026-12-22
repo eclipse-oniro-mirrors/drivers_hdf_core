@@ -401,7 +401,7 @@ static void AudioUsbUpdataOutPacket(
         }
     }
     if (bytes == 0) {
-        AUDIO_DEVICE_LOG_DEBUG("urb iso frame desc lenght is 0");
+        AUDIO_DEVICE_LOG_DEBUG("urb iso frame desc length is 0");
         return;
     }
     spin_lock_irqsave(&endpoint->lock, flags);

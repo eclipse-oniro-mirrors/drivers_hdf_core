@@ -37,7 +37,7 @@ std::string ASTLongType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "int64_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTLongType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "int64_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

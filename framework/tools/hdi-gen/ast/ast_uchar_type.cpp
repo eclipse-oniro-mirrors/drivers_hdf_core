@@ -37,7 +37,7 @@ std::string ASTUcharType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "uint8_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTUcharType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "uint8_t";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

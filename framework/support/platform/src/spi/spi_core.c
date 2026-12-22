@@ -150,7 +150,7 @@ static int32_t SpiMsgsRwProcess(
     for (i = 0; i < count; i++) {
         if ((!HdfSbufReadBuffer(data, (const void **)&userMsg, &len)) || (userMsg == NULL) ||
             (len != sizeof(struct SpiUserMsg))) {
-            HDF_LOGE("SpiMsgsRwProcess: read msg[%d] userMsg fail!", i);
+            HDF_LOGE("SpiMsgsRwProcess: read msg[%u] userMsg fail!", i);
             return HDF_ERR_IO;
         }
 
@@ -170,7 +170,7 @@ static int32_t SpiMsgsRwProcess(
         }
         if ((userMsg->rwFlag & SPI_USER_MSG_WRITE) == SPI_USER_MSG_WRITE) {
             if ((!HdfSbufReadBuffer(data, (const void **)&buf, &len)) || (buf == NULL) || (len != msgs[i].len)) {
-                HDF_LOGE("SpiMsgsRwProcess: read msg[%d] wbuf fail, len[%u], msgs[%d].len[%u]!", i,
+                HDF_LOGE("SpiMsgsRwProcess: read msg[%u] wbuf fail, len[%u], msgs[%d].len[%u]!", i,
                     len, i, msgs[i].len);
                 return HDF_ERR_IO;
             }
@@ -374,7 +374,7 @@ static int32_t SpiIoDispatch(struct HdfDeviceIoClient *client, int cmd, struct H
         case SPI_IO_TRANSFER:
             return SpiIoTransfer(cntlr, csNum, data, reply);
         default:
-            HDF_LOGE("SpiIoDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("SpiIoDispatch: cmd %d is not supported!", cmd);
             ret = HDF_ERR_NOT_SUPPORT;
             break;
     }

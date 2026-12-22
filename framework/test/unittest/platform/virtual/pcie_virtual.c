@@ -80,7 +80,7 @@ static int32_t PcieVirtualAdapterDmaMap(struct PcieCntlr *cntlr, uintptr_t addr,
         return HDF_ERR_INVALID_OBJECT;
     }
     if (addr == 0 || dir > PCIE_DMA_TO_DEVICE) {
-        HDF_LOGE("PcieVirtualAdapterDmaMap: addr or dir is invaild!");
+        HDF_LOGE("PcieVirtualAdapterDmaMap: addr or dir is invalid!");
         return HDF_ERR_INVALID_PARAM;
     }
     if (host->dmaData != 0) {

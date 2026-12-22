@@ -37,7 +37,7 @@ std::string ASTStringType::EmitCType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "char*";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 
@@ -53,7 +53,7 @@ std::string ASTStringType::EmitCppType(TypeMode mode) const
         case TypeMode::LOCAL_VAR:
             return "std::string";
         default:
-            return "unknow type";
+            return "unknown type";
     }
 }
 

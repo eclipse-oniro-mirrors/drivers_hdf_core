@@ -275,7 +275,7 @@ static int32_t AdcIfPerformanceTest(void)
     if (ret == HDF_SUCCESS) {
         endMs = OsalGetSysTimeMs();
         useTime = endMs - startMs;
-        HDF_LOGI("AdcIfPerformanceTest: ----->interface performance test:[start - end] < 1ms[%{pubilc}s]\r\n",
+        HDF_LOGI("AdcIfPerformanceTest: ----->interface performance test:[start - end] < 1ms[%{public}s]\r\n",
             useTime < 1 ? "yes" : "no");
         return HDF_SUCCESS;
     }

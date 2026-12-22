@@ -193,7 +193,7 @@ static int32_t PwmIoDispatch(struct HdfDeviceIoClient *client, int cmd,
         case PWM_IO_GET_CONFIG:
             return PwmUserGetConfig(pwm, reply);
         default:
-            HDF_LOGE("PwmIoDispatch: cmd %d is not support!", cmd);
+            HDF_LOGE("PwmIoDispatch: cmd %d is not supported!", cmd);
             return HDF_ERR_NOT_SUPPORT;
     }
 }

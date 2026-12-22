@@ -53,11 +53,11 @@ int32_t VirtualPwmSetConfig(struct PwmDev *pwm, struct PwmConfig *config)
         return HDF_ERR_INVALID_PARAM;
     }
     if (config->period < PWM_MIN_PERIOD) {
-        HDF_LOGE("VirtualPwmSetConfig: period %u is not support, min period %d!", config->period, PWM_MIN_PERIOD);
+        HDF_LOGE("VirtualPwmSetConfig: period %u is not supported, min period %d!", config->period, PWM_MIN_PERIOD);
         return HDF_ERR_INVALID_PARAM;
     }
     if (config->duty < 1 || config->duty > config->period) {
-        HDF_LOGE("VirtualPwmSetConfig: duty %u is not support, duty must in [1, period = %u]!",
+        HDF_LOGE("VirtualPwmSetConfig: duty %u is not supported, duty must in [1, period = %u]!",
             config->duty, config->period);
         return HDF_ERR_INVALID_PARAM;
     }

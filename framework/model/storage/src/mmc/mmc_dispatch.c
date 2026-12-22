@@ -30,7 +30,7 @@ static int32_t MmcDispatch(struct MmcCntlr *cntlr, int cmd, struct HdfSBuf *data
     if (cmd == MMC_CMD_DEV_PRESENT) {
         return MmcCmdDevPresent(cntlr, data, reply);
     } else {
-        HDF_LOGE("MmcDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("MmcDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 }
@@ -66,7 +66,7 @@ static int32_t EmmcDispatch(struct MmcCntlr *cntlr, int cmd, struct HdfSBuf *dat
     if (cmd == EMMC_CMD_GET_CID) {
         return EmmcCmdGetCid(cntlr, reply);
     } else {
-        HDF_LOGE("EmmcDispatch: cmd: %d is not support!", cmd);
+        HDF_LOGE("EmmcDispatch: cmd: %d is not supported!", cmd);
         return HDF_ERR_NOT_SUPPORT;
     }
 }
