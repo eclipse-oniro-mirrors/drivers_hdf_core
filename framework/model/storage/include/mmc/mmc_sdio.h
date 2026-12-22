@@ -44,9 +44,10 @@ struct SdioDevice {
     struct SdioFunction *sdioFunc[SDIO_MAX_FUNCTION_NUMBER];
     struct SdioFunction *curFunction;
     struct OsalThread thread;  /* irq thread */
-    struct OsalSem sem;
+    struct OsalSem sem;        /* irq pending notify semaphore */
+    struct OsalSem exitSem;    /* irq thread exit done semaphore */
     bool irqPending;
-    bool threadRunning;
+    volatile bool threadRunning;
 };
 
 struct SdioDeviceOps {
