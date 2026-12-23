@@ -135,6 +135,7 @@ template("hdi_small") {
         "hdf_core:libhdi",
         "hilog_lite:hilog_shared",
       ]
+      external_deps += [ "hdf_core:libhdi_base" ]
 
       if (invoker.language == "c") {
         external_deps += [ "hdf_core:libhdf_utils" ]

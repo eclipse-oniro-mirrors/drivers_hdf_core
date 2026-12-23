@@ -38,6 +38,11 @@ config("libhdi_base_pub_config") {
   include_dirs = [
     "$hdf_interface_path/inner_api/hdi",
   ]
+
+  # Small-system consumers use the HdiBase without refbase.
+  if (defined(ohos_lite)) {
+    defines = [ "HDI_LITE_BASE" ]
+  }
 }
 
 if (defined(ohos_lite)) {
