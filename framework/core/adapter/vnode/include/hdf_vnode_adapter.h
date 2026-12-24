@@ -12,6 +12,7 @@
 #include "osal_mutex.h"
 #include "hdf_sbuf.h"
 #include "hdf_io_service.h"
+#include "osal_cdev.h"
 
 struct OsalCdev;
 
@@ -21,7 +22,19 @@ struct HdfVNodeAdapter {
     struct OsalMutex mutex;
     struct DListHead clientList;
     struct OsalCdev *cdev;
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    wait_queue_head_t idleWait;
+    uint32_t activeOps;
+    bool online;
+    bool ready;
+    bool quiesced;
+#endif
 };
+
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+void HdfIoServiceAdapterActivate(struct HdfIoService *service);
+void HdfIoServiceAdapterQuiesce(struct HdfIoService *service);
+#endif
 
 struct HdfDevEvent {
     uint32_t id;

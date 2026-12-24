@@ -17,6 +17,9 @@
 #include "svcmgr_ioservice.h"
 #include "osal_mutex.h"
 #include "osal_atomic.h"
+#if defined(__KERNEL__) && defined(__linux__)
+#include "hdf_vnode_adapter.h"
+#endif
 
 #define HDF_LOG_TAG devsvc_mger
 #define SVC_MGR_NODE_PERM 0660
@@ -161,6 +164,9 @@ int DevSvcManagerExtStart(struct IDevSvcManager *svcmgr)
     }
 
     ServStatListenerHolderinit();
+#if defined(__KERNEL__) && defined(__linux__)
+    HdfIoServiceAdapterActivate(inst->serv);
+#endif
     return HDF_SUCCESS;
 }
 

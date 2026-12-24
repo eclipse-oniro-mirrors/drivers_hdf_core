@@ -24,6 +24,10 @@
 #include <pthread.h>
 #endif
 #include "power_state_token.h"
+#if defined(__KERNEL__) && defined(__linux__)
+#include "hdf_device_node_ext.h"
+#include "hdf_vnode_adapter.h"
+#endif
 
 #define HDF_LOG_TAG device_node
 
@@ -192,6 +196,13 @@ static void HdfDeviceUnlaunchNode(struct HdfDeviceNode *devNode)
         driverEntry = devNode->driver->entry;
     }
 
+#if defined(__KERNEL__) && defined(__linux__)
+    if (devNode->policy == SERVICE_POLICY_CAPACITY) {
+        struct DeviceNodeExt *nodeExt = CONTAINER_OF(devNode, struct DeviceNodeExt, super);
+
+        HdfIoServiceAdapterQuiesce(nodeExt->ioService);
+    }
+#endif
     if (driverEntry != NULL && driverEntry->Release != NULL) {
 #ifdef __USER__
         pthread_rwlock_wrlock(&devNode->deviceObject.mutex);

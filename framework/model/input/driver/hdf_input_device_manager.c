@@ -209,46 +209,63 @@ EXIT:
 
 #define DEFAULT_TOUCH_BUF_PKG_NUM      50
 #define DEFAULT_KEY_BUF_PKG_NUM        10
-#define DEFAULT_MOUSE_BUF_PKG_NUM      30
+#define DEFAULT_MOUSE_BUF_PKG_NUM      200
 #define DEFAULT_KEYBOARD_BUF_PKG_NUM   20
 #define DEFAULT_CROWN_BUF_PKG_NUM      20
 #define DEFAULT_ENCODER_BUF_PKG_NUM    20
 #define DEFAULT_ROCKER_BUF_PKG_NUM     40
 #define DEFAULT_TRACKBALL_BUF_PKG_NUM  30
+#define DEFAULT_TOUCHPAD_BUF_PKG_NUM   20
+#define DEFAULT_TOUCHSCREEN_BUF_PKG_NUM 100
+#define DEFAULT_JOYSTICK_BUF_PKG_NUM   200
+#define DEFAULT_GAMEPAD_BUF_PKG_NUM    50
+
+static void FreePackageBuffer(InputDevice *inputDev)
+{
+#ifndef __LITEOS_M__
+    OsalMemFree(inputDev->eventFifo);
+    inputDev->eventFifo = NULL;
+#endif
+    HdfSbufRecycle(inputDev->eventBuf);
+    inputDev->eventBuf = NULL;
+    HdfSbufRecycle(inputDev->pkgBuf);
+    inputDev->pkgBuf = NULL;
+}
 
 static int32_t AllocPackageBuffer(InputDevice *inputDev)
 {
-    uint16_t pkgNum;
-    switch (inputDev->devType) {
-        case INDEV_TYPE_TOUCH:
-            pkgNum = DEFAULT_TOUCH_BUF_PKG_NUM;
+    uint32_t i;
+    uint16_t pkgNum = 0;
+    static const struct { uint32_t devType; uint16_t pkgNum; } pkgNumMap[] = {
+        { INDEV_TYPE_TOUCH, DEFAULT_TOUCH_BUF_PKG_NUM },
+        { INDEV_TYPE_KEY, DEFAULT_KEY_BUF_PKG_NUM },
+        { INDEV_TYPE_MOUSE, DEFAULT_MOUSE_BUF_PKG_NUM },
+        { INDEV_TYPE_KEYBOARD, DEFAULT_KEYBOARD_BUF_PKG_NUM },
+        { INDEV_TYPE_CROWN, DEFAULT_CROWN_BUF_PKG_NUM },
+        { INDEV_TYPE_ENCODER, DEFAULT_ENCODER_BUF_PKG_NUM },
+        { INDEV_TYPE_ROCKER, DEFAULT_ROCKER_BUF_PKG_NUM },
+        { INDEV_TYPE_TRACKBALL, DEFAULT_TRACKBALL_BUF_PKG_NUM },
+        { INDEV_TYPE_TOUCHPAD, DEFAULT_TOUCHPAD_BUF_PKG_NUM },
+        { INDEV_TYPE_TOUCHSCREEN, DEFAULT_TOUCHSCREEN_BUF_PKG_NUM },
+        { INDEV_TYPE_JOYSTICK, DEFAULT_JOYSTICK_BUF_PKG_NUM },
+        { INDEV_TYPE_GAMEPAD, DEFAULT_GAMEPAD_BUF_PKG_NUM },
+    };
+
+    for (i = 0; i < (sizeof(pkgNumMap) / sizeof(pkgNumMap[0])); i++) {
+        if (inputDev->devType == pkgNumMap[i].devType) {
+            pkgNum = pkgNumMap[i].pkgNum;
             break;
-        case INDEV_TYPE_KEY:
-            pkgNum = DEFAULT_KEY_BUF_PKG_NUM;
-            break;
-        case INDEV_TYPE_MOUSE:
-            pkgNum = DEFAULT_MOUSE_BUF_PKG_NUM;
-            break;
-        case INDEV_TYPE_KEYBOARD:
-            pkgNum = DEFAULT_KEYBOARD_BUF_PKG_NUM;
-            break;
-        case INDEV_TYPE_CROWN:
-            pkgNum = DEFAULT_CROWN_BUF_PKG_NUM;
-            break;
-        case INDEV_TYPE_ENCODER:
-            pkgNum = DEFAULT_ENCODER_BUF_PKG_NUM;
-            break;
-        case INDEV_TYPE_ROCKER:
-            pkgNum = DEFAULT_ROCKER_BUF_PKG_NUM;
-            break;
-        case INDEV_TYPE_TRACKBALL:
-            pkgNum = DEFAULT_TRACKBALL_BUF_PKG_NUM;
-            break;
-        default:
-            HDF_LOGE("%s: devType not exist", __func__);
-            return HDF_FAILURE;
+        }
     }
-    inputDev->pkgBuf = HdfSbufObtain(sizeof(EventPackage) * pkgNum);
+    if (pkgNum == 0) {
+        HDF_LOGE("%s: devType not exist", __func__);
+        return HDF_FAILURE;
+    }
+#ifndef __LITEOS_M__
+    inputDev->eventFifo = NULL;
+#endif
+    /* Each buffer entry has a uint32_t length, followed by the final empty entry. */
+    inputDev->pkgBuf = HdfSbufObtain((sizeof(EventPackage) + sizeof(uint32_t)) * pkgNum + sizeof(uint32_t));
     if (inputDev->pkgBuf == NULL) {
         HDF_LOGE("%s: malloc sbuf failed", __func__);
         return HDF_ERR_MALLOC_FAIL;
@@ -256,8 +273,22 @@ static int32_t AllocPackageBuffer(InputDevice *inputDev)
     inputDev->eventBuf = HdfSbufObtain(sizeof(HotPlugEvent));
     if (inputDev->eventBuf == NULL) {
         HDF_LOGE("%s: malloc sbuf failed", __func__);
+        FreePackageBuffer(inputDev);
         return HDF_ERR_MALLOC_FAIL;
     }
+#ifndef __LITEOS_M__
+    inputDev->eventFifo = OsalMemCalloc(sizeof(EventPackage) * pkgNum);
+    if (inputDev->eventFifo == NULL) {
+        HDF_LOGE("%s: malloc event fifo failed", __func__);
+        FreePackageBuffer(inputDev);
+        return HDF_ERR_MALLOC_FAIL;
+    }
+    inputDev->eventFifoRead = 0;
+    inputDev->eventFifoCount = 0;
+    inputDev->eventFrameCount = 0;
+    inputDev->eventFifoDropFrame = false;
+    inputDev->eventFifoActive = false;
+#endif // __LITEOS_M__
     inputDev->pkgNum = pkgNum;
     return HDF_SUCCESS;
 }
@@ -296,6 +327,15 @@ static int32_t AllocDeviceID(InputDevice *inputDev)
 }
 
 #ifndef __LITEOS_M__
+static void SetEventFifoActive(InputDevice *inputDev, bool active)
+{
+    uint32_t flag;
+
+    OsalSpinLockIrqSave(&g_inputManager->lock, &flag);
+    inputDev->eventFifoActive = active;
+    OsalSpinUnlockIrqRestore(&g_inputManager->lock, &flag);
+}
+
 static int32_t InitEventWorkQueue(InputDevice *inputDev)
 {
     char queueName[QUEUE_NAME_LEN] = {0};
@@ -313,6 +353,7 @@ static int32_t InitEventWorkQueue(InputDevice *inputDev)
     }
     if (HdfWorkInit(&inputDev->eventWork, EventQueueWorkEntry, inputDev) != HDF_SUCCESS) {
         HDF_LOGE("%s: create event thread failed", __func__);
+        HdfWorkQueueDestroy(&inputDev->eventWorkQueue);
         return HDF_FAILURE;
     }
     return HDF_SUCCESS;
@@ -352,8 +393,10 @@ int32_t RegisterInputDevice(InputDevice *inputDev)
 #ifndef __LITEOS_M__
     ret = InitEventWorkQueue(inputDev);
     if (ret != HDF_SUCCESS) {
+        FreePackageBuffer(inputDev);
         goto EXIT1;
     }
+    SetEventFifoActive(inputDev, true);
 #endif // __LITEOS_M__
     AddInputDevice(inputDev);
     OsalMutexUnlock(&g_inputManager->mutex);
@@ -387,19 +430,17 @@ void UnregisterInputDevice(InputDevice *inputDev)
         goto EXIT;
     }
 
+#ifndef __LITEOS_M__
+    SetEventFifoActive(inputDev, false);
+    HdfWorkQueueDestroy(&inputDev->eventWorkQueue);
+    HdfWorkDestroy(&inputDev->eventWork);
+#endif // __LITEOS_M__
     DeleteDeviceNode(inputDev);
-    HdfSbufRecycle(inputDev->pkgBuf);
-    inputDev->pkgBuf = NULL;
     ret = DeleteInputDevice(inputDev);
     if (ret != HDF_SUCCESS) {
         goto EXIT;
     }
-    HdfSbufRecycle(inputDev->eventBuf);
-    inputDev->eventBuf = NULL;
-#ifndef __LITEOS_M__
-    HdfWorkQueueDestroy(&inputDev->eventWorkQueue);
-    HdfWorkDestroy(&inputDev->eventWork);
-#endif // __LITEOS_M__
+    FreePackageBuffer(inputDev);
     OsalMemFree(inputDev);
     inputDev = NULL;
     OsalMutexUnlock(&g_inputManager->mutex);

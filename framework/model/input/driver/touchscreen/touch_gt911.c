@@ -300,7 +300,9 @@ static void SetAbility(ChipDevice *device)
         device->driver->inputDev->abilitySet.absCode[1] = SET_BIT(ABS_MT_POSITION_X) |
             SET_BIT(ABS_MT_POSITION_Y) | SET_BIT(ABS_MT_TRACKING_ID);
     }
-    device->driver->inputDev->abilitySet.keyCode[KEY_CODE_4TH] = SET_BIT(KEY_UP) | SET_BIT(KEY_DOWN);
+    device->driver->inputDev->abilitySet.keyCode[KEY_UP / BITS_PER_LONG] |= SET_BIT(KEY_UP);
+    device->driver->inputDev->abilitySet.keyCode[KEY_DOWN / BITS_PER_LONG] |= SET_BIT(KEY_DOWN);
+    device->driver->inputDev->abilitySet.keyCode[BTN_TOUCH / BITS_PER_LONG] |= SET_BIT(BTN_TOUCH);
     device->driver->inputDev->attrSet.axisInfo[ABS_X].min = 0;
     device->driver->inputDev->attrSet.axisInfo[ABS_X].max = device->boardCfg->attr.resolutionX - 1;
     device->driver->inputDev->attrSet.axisInfo[ABS_X].range = 0;

@@ -216,14 +216,15 @@ static InputDevice* HidConstructInputDev(HidInfo *info)
     return inputDev;
 }
 
-static void DoRegisterInputDev(InputDevice* inputDev)
+static int32_t DoRegisterInputDev(InputDevice* inputDev)
 {
     int32_t ret;
     ret = RegisterInputDevice(inputDev);
     if (ret != HDF_SUCCESS) {
         OsalMemFree(inputDev);
-        return;
+        return ret;
     }
+    return HDF_SUCCESS;
 }
 
 static void CacheHid(InputDevice* inputDev)
@@ -252,7 +253,8 @@ void* HidRegisterHdfInputDev(HidInfo *info)
     HDF_LOGI("%s: enter devName=%s, devType=%u", __func__, info->devName, info->devType);
     if (InputDriverLoaded()) {
         LoadCachedHid();
-        DoRegisterInputDev(inputDev);
+        if (DoRegisterInputDev(inputDev) != HDF_SUCCESS)
+            return NULL;
     } else {
         CacheHid(inputDev);
     }
@@ -294,6 +296,18 @@ static void RepateEvent(const InputDevice *device)
         return;
     }
     flag = 1;
+}
+
+void HidReportInputEvent(const void *inputDev, uint32_t type, uint32_t code, int32_t value)
+{
+    if (inputDev == NULL || !InputDriverLoaded()) {
+        return;
+    }
+#ifdef CONFIG_DFX_ZEROHUNG
+    if (type == EV_KEY && code == KEY_POWER)
+        hung_wp_screen_powerkey_ncb(value);
+#endif
+    PushOnePackage((InputDevice *)inputDev, type, code, value);
 }
 
 void HidReportEvent(const void *inputDev, uint32_t type, uint32_t code, int32_t value)

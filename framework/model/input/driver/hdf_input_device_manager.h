@@ -35,7 +35,7 @@
 #define BITS_TO_UINT64(count)    DIV_ROUND_UP(count, BYTE_HAS_BITS * sizeof(unsigned long))
 
 #ifndef BITS_PER_LONG
-#define BITS_PER_LONG 32
+#define BITS_PER_LONG (BYTE_HAS_BITS * sizeof(unsigned long))
 #endif
 #define SET_BIT(nr)    (1UL << ((nr) % BITS_PER_LONG))
 
@@ -103,11 +103,24 @@ typedef struct {
     DimensionInfo axisInfo[ABS_CNT];
 } DevAttr;
 
+typedef struct {
+    uint32_t type;
+    uint32_t code;
+    int32_t value;
+    uint64_t time;
+} EventPackage;
+
 typedef struct InputDeviceInfo {
     struct HdfDeviceObject *hdfDevObj;
 #ifndef __LITEOS_M__
     HdfWorkQueue eventWorkQueue;
     HdfWork eventWork;
+    EventPackage *eventFifo;
+    uint16_t eventFifoRead;
+    uint16_t eventFifoCount;
+    uint16_t eventFrameCount;
+    bool eventFifoDropFrame;
+    bool eventFifoActive;
 #endif // __LITEOS_M__
     uint32_t devId;
     uint32_t devType;
@@ -143,6 +156,10 @@ enum InputDevType {
     INDEV_TYPE_KEYBOARD,            /* Keyboard */
     INDEV_TYPE_ROCKER,              /* ROCKER */
     INDEV_TYPE_TRACKBALL,           /* TRACKBALL */
+    INDEV_TYPE_TOUCHPAD,            /**< Touchpad */
+    INDEV_TYPE_TOUCHSCREEN,         /**< Touchscreen */
+    INDEV_TYPE_JOYSTICK,            /**< Joystick */
+    INDEV_TYPE_GAMEPAD,             /**< Gamepad */
     INDEV_TYPE_UNKNOWN,             /* Unknown input device type */
 };
 

@@ -25,5 +25,12 @@
 #include <linux/fs.h>
 #include <linux/cdev.h>
 
+#define OSAL_CDEV_HAS_PRIV_RELEASE
+
+struct OsalCdev;
+
+/* Configure before registration. Called after the last open file is released. */
+void OsalSetCdevPrivRelease(struct OsalCdev *cdev, void (*release)(struct OsalCdev *cdev));
+
 #endif /* OSAL_CDEV_ADAPTER_DEF_H */
 

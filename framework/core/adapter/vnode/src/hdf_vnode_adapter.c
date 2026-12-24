@@ -7,6 +7,9 @@
  */
 
 #include "hdf_vnode_adapter.h"
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+#include <linux/refcount.h>
+#endif
 #include <osal_cdev.h>
 #include <osal_mem.h>
 #include <osal_sem.h>
@@ -45,7 +48,63 @@ struct HdfVNodeAdapterClient {
     volatile uint32_t readCursor;
     volatile uint32_t writeCursor;
     volatile bool writeHeadEvent;
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    refcount_t references;
+    bool serviceOpened;
+#endif
 };
+
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+static bool HdfVNodeAdapterAcquire(struct HdfVNodeAdapter *adapter)
+{
+    bool acquired = false;
+
+    OsalMutexLock(&adapter->mutex);
+    if (adapter->online && adapter->ready) {
+        adapter->activeOps++;
+        acquired = true;
+    }
+    OsalMutexUnlock(&adapter->mutex);
+    return acquired;
+}
+
+void HdfIoServiceAdapterActivate(struct HdfIoService *service)
+{
+    struct HdfVNodeAdapter *adapter = (struct HdfVNodeAdapter *)service;
+
+    if (adapter == NULL) {
+        return;
+    }
+    OsalMutexLock(&adapter->mutex);
+    if (adapter->online && adapter->ioService.dispatcher != NULL &&
+        adapter->ioService.dispatcher->Dispatch != NULL) {
+        adapter->ready = true;
+    }
+    OsalMutexUnlock(&adapter->mutex);
+}
+
+static void HdfVNodeAdapterRelease(struct HdfVNodeAdapter *adapter)
+{
+    OsalMutexLock(&adapter->mutex);
+    adapter->activeOps--;
+    if (adapter->activeOps == 0) {
+        wake_up_all(&adapter->idleWait);
+    }
+    OsalMutexUnlock(&adapter->mutex);
+}
+
+static void HdfVNodeAdapterFinalRelease(struct OsalCdev *cdev)
+{
+    struct HdfVNodeAdapter *adapter = OsalGetCdevPriv(cdev);
+
+    if (adapter == NULL) {
+        return;
+    }
+    OsalMutexDestroy(&adapter->mutex);
+    OsalMemFree(adapter->vNodePath);
+    OsalMemFree(adapter);
+}
+#endif
 
 struct HdfIoServiceKClient {
     struct HdfIoService ioService;
@@ -412,6 +471,7 @@ static int VNodeAdapterSendDevEventToClient(struct HdfVNodeAdapterClient *vnodeC
     return HDF_SUCCESS;
 }
 
+#ifndef OSAL_CDEV_HAS_PRIV_RELEASE
 static void DropOldEventInRingBuffer(struct HdfVNodeAdapterClient *vnodeClient)
 {
     struct HdfDevEvent *firstEvent = NULL;
@@ -479,6 +539,7 @@ static int VNodeAdapterSendDevEventToClientNoLock(
 
     return HDF_SUCCESS;
 }
+#endif
 
 static int HdfVNodeAdapterSendDevEvent(struct HdfVNodeAdapter *adapter, struct HdfVNodeAdapterClient *vnodeClient,
     uint32_t id, const struct HdfSBuf *data)
@@ -490,6 +551,12 @@ static int HdfVNodeAdapterSendDevEvent(struct HdfVNodeAdapter *adapter, struct H
         return HDF_ERR_INVALID_PARAM;
     }
     OsalMutexLock(&adapter->mutex);
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    if (!adapter->online) {
+        OsalMutexUnlock(&adapter->mutex);
+        return HDF_DEV_ERR_NO_DEVICE;
+    }
+#endif
     DLIST_FOR_EACH_ENTRY(client, &adapter->clientList, struct HdfVNodeAdapterClient, listNode) {
         if (vnodeClient != NULL && client != vnodeClient) {
             continue;
@@ -503,6 +570,7 @@ static int HdfVNodeAdapterSendDevEvent(struct HdfVNodeAdapter *adapter, struct H
     return ret;
 }
 
+#ifndef OSAL_CDEV_HAS_PRIV_RELEASE
 static int HdfVNodeAdapterSendDevEventNoLock(const struct HdfVNodeAdapter *adapter,
     struct HdfVNodeAdapterClient *vnodeClient, uint32_t id, const struct HdfSBuf *data)
 {
@@ -515,6 +583,7 @@ static int HdfVNodeAdapterSendDevEventNoLock(const struct HdfVNodeAdapter *adapt
 
     return HDF_FAILURE;
 }
+#endif
 
 static void HdfVNodeAdapterClientStartListening(struct HdfVNodeAdapterClient *client)
 {
@@ -566,14 +635,23 @@ static void HdfVNodeAdapterClientWakeup(struct HdfVNodeAdapterClient *client)
 static long HdfVNodeAdapterIoctl(struct file *filep,  unsigned int cmd, unsigned long arg)
 {
     struct HdfVNodeAdapterClient *client = (struct HdfVNodeAdapterClient *)OsalGetFilePriv(filep);
+    long ret = HDF_SUCCESS;
+
     if (client == NULL) {
         return HDF_DEV_ERR_NO_DEVICE;
     }
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    if (!HdfVNodeAdapterAcquire(client->adapter)) {
+        return -ENODEV;
+    }
+#endif
     switch (cmd) {
         case HDF_WRITE_READ:
-            return HdfVNodeAdapterServCall(client, arg);
+            ret = HdfVNodeAdapterServCall(client, arg);
+            break;
         case HDF_READ_DEV_EVENT:
-            return HdfVNodeAdapterReadDevEvent(client, arg);
+            ret = HdfVNodeAdapterReadDevEvent(client, arg);
+            break;
         case HDF_LISTEN_EVENT_START:
             HdfVNodeAdapterClientStartListening(client);
             break;
@@ -587,10 +665,14 @@ static long HdfVNodeAdapterIoctl(struct file *filep,  unsigned int cmd, unsigned
             HdfVNodeAdapterClientExitListening(client);
             break;
         default:
-            return HDF_FAILURE;
+            ret = HDF_FAILURE;
+            break;
     }
 
-    return HDF_SUCCESS;
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    HdfVNodeAdapterRelease(client->adapter);
+#endif
+    return ret;
 }
 
 static struct HdfVNodeAdapterClient *HdfNewVNodeAdapterClient(struct HdfVNodeAdapter *adapter)
@@ -617,6 +699,10 @@ static struct HdfVNodeAdapterClient *HdfNewVNodeAdapterClient(struct HdfVNodeAda
     client->readCursor = 0;
     client->writeCursor = 0;
     client->writeHeadEvent = false;
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    /* One reference belongs to the file, the other to adapter->clientList. */
+    refcount_set(&client->references, 2);
+#endif
     init_waitqueue_head(&client->pollWait);
     OsalMutexLock(&adapter->mutex);
     DListInsertTail(&client->listNode, &adapter->clientList);
@@ -630,21 +716,93 @@ static void HdfDestoryVNodeAdapterClient(struct HdfVNodeAdapterClient *client)
     struct HdfDevEvent *event = NULL;
     struct HdfDevEvent *eventTemp = NULL;
 
-    client->status = VNODE_CLIENT_STOPPED;
-
+#ifndef OSAL_CDEV_HAS_PRIV_RELEASE
     OsalMutexLock(&client->adapter->mutex);
     DListRemove(&client->listNode);
     OsalMutexUnlock(&client->adapter->mutex);
+#endif
 
     OsalMutexLock(&client->mutex);
+    client->status = VNODE_CLIENT_STOPPED;
     DLIST_FOR_EACH_ENTRY_SAFE(event, eventTemp, &client->eventQueue, struct HdfDevEvent, listNode) {
         DListRemove(&event->listNode);
         DevEventFree(event);
     }
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    while (client->readCursor != client->writeCursor) {
+        event = client->eventRingBuffer[client->readCursor];
+        client->eventRingBuffer[client->readCursor] = NULL;
+        client->readCursor = (client->readCursor + 1) % EVENT_RINGBUFFER_MAX;
+        DevEventFree(event);
+    }
+#endif
     OsalMutexUnlock(&client->mutex);
     OsalMutexDestroy(&client->mutex);
     OsalMemFree(client);
 }
+
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+static void HdfVNodeAdapterClientPut(struct HdfVNodeAdapterClient *client)
+{
+    if (refcount_dec_and_test(&client->references)) {
+        HdfDestoryVNodeAdapterClient(client);
+    }
+}
+
+static void HdfVNodeAdapterReleaseClientService(struct HdfVNodeAdapterClient *client, bool opened)
+{
+    struct HdfDeviceObject *device = client->ioServiceClient.device;
+
+    if (opened && device != NULL && device->service != NULL && device->service->Release != NULL) {
+        device->service->Release(&client->ioServiceClient);
+    }
+    client->ioServiceClient.device = NULL;
+    client->serv = NULL;
+}
+
+void HdfIoServiceAdapterQuiesce(struct HdfIoService *service)
+{
+    struct HdfVNodeAdapter *adapter = (struct HdfVNodeAdapter *)service;
+    struct HdfVNodeAdapterClient *client = NULL;
+    bool opened;
+
+    if (adapter == NULL) {
+        return;
+    }
+    OsalMutexLock(&adapter->mutex);
+    if (!adapter->online) {
+        OsalMutexUnlock(&adapter->mutex);
+        wait_event(adapter->idleWait, READ_ONCE(adapter->quiesced));
+        return;
+    }
+    adapter->online = false;
+    OsalMutexUnlock(&adapter->mutex);
+
+    /* Driver callbacks may send events, so neither wait nor call them under the mutex. */
+    wait_event(adapter->idleWait, READ_ONCE(adapter->activeOps) == 0);
+    for (;;) {
+        OsalMutexLock(&adapter->mutex);
+        if (DListIsEmpty(&adapter->clientList)) {
+            adapter->quiesced = true;
+            wake_up_all(&adapter->idleWait);
+            OsalMutexUnlock(&adapter->mutex);
+            return;
+        }
+        client = CONTAINER_OF(adapter->clientList.next, struct HdfVNodeAdapterClient, listNode);
+        DListRemove(&client->listNode);
+        opened = client->serviceOpened;
+        client->serviceOpened = false;
+        OsalMutexLock(&client->mutex);
+        client->status = VNODE_CLIENT_EXITED;
+        wake_up_interruptible(&client->pollWait);
+        OsalMutexUnlock(&client->mutex);
+        OsalMutexUnlock(&adapter->mutex);
+
+        HdfVNodeAdapterReleaseClientService(client, opened);
+        HdfVNodeAdapterClientPut(client);
+    }
+}
+#endif
 
 int HdfVNodeAdapterOpen(struct OsalCdev *cdev, struct file *filep)
 {
@@ -656,8 +814,16 @@ int HdfVNodeAdapterOpen(struct OsalCdev *cdev, struct file *filep)
         HDF_LOGE("Vnode adapter dispatcher is null");
         return HDF_FAILURE;
     }
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    if (!HdfVNodeAdapterAcquire(adapter)) {
+        return -ENODEV;
+    }
+#endif
     client = HdfNewVNodeAdapterClient(adapter);
     if (client == NULL) {
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+        HdfVNodeAdapterRelease(adapter);
+#endif
         return ETXTBSY;
     }
     OsalSetFilePriv(filep, client);
@@ -665,12 +831,27 @@ int HdfVNodeAdapterOpen(struct OsalCdev *cdev, struct file *filep)
         client->ioServiceClient.device->service->Open != NULL) {
         ret = client->ioServiceClient.device->service->Open(&client->ioServiceClient);
         if (ret != HDF_SUCCESS) {
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+            OsalMutexLock(&adapter->mutex);
+            DListRemove(&client->listNode);
+            OsalMutexUnlock(&adapter->mutex);
+            HdfVNodeAdapterClientPut(client);
+            HdfVNodeAdapterClientPut(client);
+            HdfVNodeAdapterRelease(adapter);
+#else
             HdfDestoryVNodeAdapterClient(client);
+#endif
             OsalSetFilePriv(filep, NULL);
             return ret;
         }
     }
 
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    OsalMutexLock(&adapter->mutex);
+    client->serviceOpened = true;
+    OsalMutexUnlock(&adapter->mutex);
+    HdfVNodeAdapterRelease(adapter);
+#endif
     return HDF_SUCCESS;
 }
 
@@ -702,14 +883,43 @@ static unsigned int HdfVNodeAdapterPoll(struct file *filep, poll_table *wait)
 static int HdfVNodeAdapterClose(struct OsalCdev *cdev, struct file *filep)
 {
     struct HdfVNodeAdapterClient *client = NULL;
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    struct HdfVNodeAdapter *adapter = NULL;
+    bool releaseService = false;
+    bool opened = false;
+#endif
     (void)cdev;
     client = (struct HdfVNodeAdapterClient *)OsalGetFilePriv(filep);
+    if (client == NULL) {
+        return HDF_SUCCESS;
+    }
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    adapter = client->adapter;
+    OsalMutexLock(&adapter->mutex);
+    if (adapter->online) {
+        adapter->activeOps++;
+        DListRemove(&client->listNode);
+        opened = client->serviceOpened;
+        client->serviceOpened = false;
+        releaseService = true;
+    }
+    OsalMutexUnlock(&adapter->mutex);
+    if (releaseService) {
+        HdfVNodeAdapterReleaseClientService(client, opened);
+        HdfVNodeAdapterRelease(adapter);
+        HdfVNodeAdapterClientPut(client);
+    }
+    /* Offline clients remain on the list until quiesce revokes their service. */
+    OsalSetFilePriv(filep, NULL);
+    HdfVNodeAdapterClientPut(client);
+#else
     if (client->ioServiceClient.device != NULL && client->ioServiceClient.device->service != NULL &&
         client->ioServiceClient.device->service->Release != NULL) {
         client->ioServiceClient.device->service->Release(&client->ioServiceClient);
     }
     HdfDestoryVNodeAdapterClient(client);
     OsalSetFilePriv(filep, NULL);
+#endif
     return HDF_SUCCESS;
 }
 
@@ -722,18 +932,32 @@ struct HdfIoService *HdfIoServiceAdapterRegCdev(struct HdfVNodeAdapter *vnodeAda
         HDF_LOGE("vnode adapter out of mutex");
         goto ERROR;
     }
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    init_waitqueue_head(&vnodeAdapter->idleWait);
+    vnodeAdapter->online = true;
+#endif
     vnodeAdapter->cdev = OsalAllocCdev(fileOps);
     if (vnodeAdapter->cdev == NULL) {
         HDF_LOGE("fail to alloc osalcdev");
         OsalMutexDestroy(&vnodeAdapter->mutex);
         goto ERROR;
     }
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    OsalSetCdevPrivRelease(vnodeAdapter->cdev, HdfVNodeAdapterFinalRelease);
+#endif
     ret = OsalRegisterCdev(vnodeAdapter->cdev, vnodeAdapter->vNodePath, mode, vnodeAdapter);
     if (ret != 0) {
         HDF_LOGE("failed to register dev node %s, ret is: %d", vnodeAdapter->vNodePath, ret);
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+        /* cdev_device_add may have admitted an open before failing device_add. */
+        HdfIoServiceAdapterQuiesce(&vnodeAdapter->ioService);
+        OsalFreeCdev(vnodeAdapter->cdev);
+        return NULL;
+#else
         OsalFreeCdev(vnodeAdapter->cdev);
         OsalMutexDestroy(&vnodeAdapter->mutex);
         goto ERROR;
+#endif
     }
     return &vnodeAdapter->ioService;
 ERROR:
@@ -785,6 +1009,12 @@ void HdfIoServiceAdapterRemove(struct HdfIoService *service)
 {
     if (service != NULL) {
         struct HdfVNodeAdapter *vnodeAdapter = (struct HdfVNodeAdapter *)service;
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+        HdfIoServiceAdapterQuiesce(service);
+        OsalUnregisterCdev(vnodeAdapter->cdev);
+        /* The cdev's final device release also owns the adapter allocation. */
+        OsalFreeCdev(vnodeAdapter->cdev);
+#else
         if (vnodeAdapter->vNodePath != NULL) {
             OsalUnregisterCdev(vnodeAdapter->cdev);
             OsalFreeCdev(vnodeAdapter->cdev);
@@ -792,6 +1022,7 @@ void HdfIoServiceAdapterRemove(struct HdfIoService *service)
         }
         OsalMutexDestroy(&vnodeAdapter->mutex);
         OsalMemFree(vnodeAdapter);
+#endif
     }
 }
 
@@ -816,14 +1047,23 @@ int32_t HdfDeviceSendEvent(const struct HdfDeviceObject *deviceObject, uint32_t 
 int32_t HdfDeviceSendEventToClient(const struct HdfDeviceIoClient *client, uint32_t id, const struct HdfSBuf *data)
 {
     struct HdfVNodeAdapterClient *vnodeClient = NULL;
-    if (client == NULL || client->device == NULL) {
+    if (client == NULL) {
         return HDF_ERR_INVALID_PARAM;
     }
+#ifndef OSAL_CDEV_HAS_PRIV_RELEASE
+    if (client->device == NULL) {
+        return HDF_ERR_INVALID_PARAM;
+    }
+#endif
 
     vnodeClient = CONTAINER_OF(client, struct HdfVNodeAdapterClient, ioServiceClient);
     if (vnodeClient->adapter == NULL) {
         return HDF_ERR_INVALID_PARAM;
     }
 
+#ifdef OSAL_CDEV_HAS_PRIV_RELEASE
+    return HdfVNodeAdapterSendDevEvent(vnodeClient->adapter, vnodeClient, id, data);
+#else
     return HdfVNodeAdapterSendDevEventNoLock(vnodeClient->adapter, vnodeClient, id, data);
+#endif
 }

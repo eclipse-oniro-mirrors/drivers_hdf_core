@@ -17,6 +17,9 @@
 #include "hdf_core_log.h"
 #include "hdf_power_manager.h"
 #include "hdf_sbuf.h"
+#if defined(__KERNEL__) && defined(__linux__)
+#include "hdf_vnode_adapter.h"
+#endif
 
 #define DEV_MGR_NODE_PERM 0660
 
@@ -139,6 +142,9 @@ int DeviceManagerStart(void)
         return ret;
     }
 
+#if defined(__KERNEL__) && defined(__linux__)
+    HdfIoServiceAdapterActivate(ioService);
+#endif
     return HdfPowerManagerInit();
 }
 
