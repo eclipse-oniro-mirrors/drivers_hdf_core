@@ -61,3 +61,4 @@ obj-m += model/audio/
 endif
 obj-$(CONFIG_DRIVERS_HDF_DSOFTBUS) += model/misc/dsoftbus/
 obj-$(CONFIG_DRIVERS_HDF_NETWORK) += network/
+obj-$(CONFIG_DRIVERS_HDF_BATTERY) += model/battery/

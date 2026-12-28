@@ -1,0 +1,72 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Existing Linux "battery" reports measurements and STATUS. "usb" reports ONLINE.
+#include "../config/device_info.hcs"
+
+root {
+    module = "battery_psy_source_example";
+    device_info {
+        example_host :: host {
+            gauge :: device {
+                device0 :: deviceNode {
+                    moduleName = "HDF_BATTERY_PSY_SOURCE";
+                    deviceMatchAttr = "psy_gauge";
+                }
+            }
+            charger :: device {
+                device0 :: deviceNode {
+                    moduleName = "HDF_BATTERY_PSY_SOURCE";
+                    deviceMatchAttr = "psy_charger";
+                }
+            }
+        }
+    }
+
+    battery {
+        match_attr = "example_cell";
+        configVersion = 2;
+        deviceId = 101;
+        gaugeRef = &root.psy_gauge;
+        chargerRef = &root.psy_charger;
+        samplingPolicy { policy = "adaptive"; }
+        // No chargePolicy: the existing Linux driver retains control.
+    }
+
+    psy_gauge {
+        match_attr = "psy_gauge";
+        configVersion = 1;
+        deviceId = 102;
+        role = 0;
+        batteryRef = &root.battery;
+        fieldMask = 0x3f; // CAPACITY, VOLTAGE_NOW, CURRENT_NOW, TEMP, PRESENT, HEALTH
+        supplyName = "battery";
+        capacityScale = 100;
+        invertCurrent = 0;
+        pollIntervalMs = 0;
+    }
+
+    psy_charger {
+        match_attr = "psy_charger";
+        configVersion = 1;
+        deviceId = 103;
+        role = 1;
+        fieldMask = 0xc0; // STATUS and PLUG
+        supplyName = "battery";
+        onlineSupplyName = "usb";
+        pluggedType = 2; // HDF_BATTERY_PLUG_USB
+        pollIntervalMs = 0;
+    }
+}

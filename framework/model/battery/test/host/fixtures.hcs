@@ -1,0 +1,239 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Host-only fixtures. Invalid variants must compile to HCB and fail in the driver parser.
+root {
+    module = "battery_host";
+    empty { match_attr = "empty"; }
+
+    cell {
+        match_attr = "cell";
+        configVersion = 2;
+        deviceId = 10;
+        batteryName = "Host cell";
+        fullCapacityMah = 3000;
+        internalResistanceUohm = 120000;
+        technology = "Li-ion";
+        ocvTable = [3200000, 0, 3800000, 500, 4200000, 1000];
+        gaugeRef = &root.gauge;
+        chargerRef = &root.charger;
+    }
+    gauge {
+        match_attr = "gauge";
+        configVersion = 2;
+        deviceId = 11;
+        role = 0;
+        batteryRef = &root.cell;
+        chipName = "TestFG";
+        enableSampling = 1;
+    }
+    charger {
+        match_attr = "charger";
+        configVersion = 2;
+        deviceId = 12;
+        role = 1;
+        chipName = "TestCharger";
+        enableSampling = 1;
+        inputType = "usb";
+        i2cBus = 6;
+        i2cAddress = 0x6b;
+        chipId = 0x18;
+        chargeVoltageUv = 4200000;
+        chargeCurrentUa = 1200000;
+        inputCurrentUa = 1000000;
+        chargePolicy {
+            policy = "hardware";
+            mode = 1;
+            profileVerified = 1;
+            sampleMaxAgeMs = 10000;
+            maxInputVoltageUv = 5000000;
+        }
+    }
+
+    // Real mock driver consumes nested nodes named gauge and charger.
+    mock {
+        match_attr = "mock";
+        gauge { deviceId = 11; role = 0; }
+        charger { deviceId = 12; role = 1; }
+    }
+    mock_no_gauge {
+        match_attr = "mock_no_gauge";
+        charger { deviceId = 12; role = 1; }
+    }
+    mock_no_charger {
+        match_attr = "mock_no_charger";
+        gauge { deviceId = 11; role = 0; }
+    }
+    mock_wrong_role {
+        match_attr = "mock_wrong_role";
+        gauge { deviceId = 11; role = 0; }
+        charger { deviceId = 12; role = 0; }
+    }
+    mock_duplicate_id {
+        match_attr = "mock_duplicate_id";
+        gauge { deviceId = 11; role = 0; }
+        charger { deviceId = 11; role = 1; }
+    }
+    mock_mismatch {
+        match_attr = "mock_mismatch";
+        gauge { deviceId = 11; role = 0; }
+        charger { deviceId = 99; role = 1; }
+    }
+
+    // Identity and reference errors.
+    other_cell { match_attr = "other_cell"; configVersion = 2; deviceId = 50; }
+    no_id { match_attr = "no_id"; role = 0; }
+    no_role { match_attr = "no_role"; deviceId = 11; }
+    zero_id : gauge { match_attr = "zero_id"; deviceId = 0; }
+    wrong_role : gauge { match_attr = "wrong_role"; role = 2; }
+    own_id : gauge { match_attr = "own_id"; deviceId = 10; }
+    role_ref : gauge { match_attr = "role_ref"; batteryRef = &root.charger; }
+    foreign_gauge : gauge { match_attr = "foreign_gauge"; batteryRef = &root.other_cell; }
+    same_id : charger { match_attr = "same_id"; deviceId = 11; }
+    cell_as_charger : charger { match_attr = "cell_as_charger"; deviceId = 10; }
+    foreign_cell : cell { match_attr = "foreign_cell"; gaugeRef = &root.foreign_gauge; }
+    swapped : cell { match_attr = "swapped"; gaugeRef = &root.charger; }
+    duplicate : cell { match_attr = "duplicate"; chargerRef = &root.same_id; }
+    collision : cell { match_attr = "collision"; chargerRef = &root.cell_as_charger; }
+
+    // Device, transport and board limits.
+    old_version : gauge { match_attr = "old_version"; configVersion = 3; }
+    empty_name : gauge { match_attr = "empty_name"; chipName = ""; }
+    no_sampling { match_attr = "no_sampling"; configVersion = 2; deviceId = 3; chipName = "Probe"; }
+    bad_sampling : gauge { match_attr = "bad_sampling"; enableSampling = 2; }
+    disabled : gauge { match_attr = "disabled"; enableSampling = 0; }
+    ac : charger { match_attr = "ac"; inputType = "ac"; }
+    wireless : charger { match_attr = "wireless"; inputType = "wireless"; }
+    bad_type : gauge { match_attr = "bad_type"; inputType = 3; }
+    min_bus : charger { match_attr = "min_bus"; i2cBus = 0; i2cAddress = 0x08; }
+    max_bus : charger { match_attr = "max_bus"; i2cBus = 0x7fff; i2cAddress = 0x77; }
+    out_bus : charger { match_attr = "out_bus"; i2cBus = 0x8000; }
+    low_addr : charger { match_attr = "low_addr"; i2cAddress = 0x07; }
+    high_addr : charger { match_attr = "high_addr"; i2cAddress = 0x78; }
+    partial_bus : gauge { match_attr = "partial_bus"; i2cAddress = 0x62; }
+    string_bus : gauge { match_attr = "string_bus"; i2cBus = "six"; }
+    no_cv : charger { match_attr = "no_cv"; chargeVoltageUv = 0; }
+    no_cc : charger { match_attr = "no_cc"; chargeCurrentUa = 0; }
+    no_iin : charger { match_attr = "no_iin"; inputCurrentUa = 0; }
+
+    // Cell and curve validation.
+    minimum : cell { match_attr = "minimum"; fullCapacityMah = 100; internalResistanceUohm = 0; }
+    maximum : cell {
+        match_attr = "maximum";
+        fullCapacityMah = 20000;
+        internalResistanceUohm = 1000000;
+        technology = "1234567890123456789012345678901";
+    }
+    small_cell : cell { match_attr = "small_cell"; fullCapacityMah = 99; }
+    large_cell : cell { match_attr = "large_cell"; fullCapacityMah = 20001; }
+    high_r : cell { match_attr = "high_r"; internalResistanceUohm = 1000001; }
+    empty_tech : cell { match_attr = "empty_tech"; technology = ""; }
+    long_tech : cell { match_attr = "long_tech"; technology = "12345678901234567890123456789012"; }
+    empty_cell_name : cell { match_attr = "empty_cell_name"; batteryName = ""; }
+    short_curve { match_attr = "short_curve"; ocvTable = [3200000, 0]; }
+    odd_curve { match_attr = "odd_curve"; ocvTable = [3200000, 0, 4200000, 1000, 1]; }
+    below_curve { match_attr = "below_curve"; ocvTable = [1999999, 0, 4200000, 1000]; }
+    volt_dup { match_attr = "volt_dup"; ocvTable = [3200000, 0, 3200000, 1000]; }
+    volt_reverse { match_attr = "volt_reverse"; ocvTable = [4200000, 0, 3200000, 1000]; }
+    soc_dup { match_attr = "soc_dup"; ocvTable = [3200000, 0, 3600000, 0, 4200000, 1000]; }
+    soc_reverse { match_attr = "soc_reverse"; ocvTable = [3200000, 0, 3500000, 400, 3800000, 300, 4200000, 1000]; }
+    bad_begin { match_attr = "bad_begin"; ocvTable = [3200000, 1, 4200000, 1000]; }
+    bad_end { match_attr = "bad_end"; ocvTable = [3200000, 0, 4200000, 999]; }
+    high_soc { match_attr = "high_soc"; ocvTable = [3200000, 0, 4200000, 1001]; }
+    min_curve { match_attr = "min_curve"; ocvTable = [2000000, 0, 4500000, 1000]; }
+
+    // Observe, control and scheduling variants.
+    observe : charger { match_attr = "observe"; chargePolicy { mode = 0; profileVerified = 0; } }
+    mode_bad : charger { match_attr = "mode_bad"; chargePolicy { mode = 2; } }
+    unverified : charger { match_attr = "unverified"; chargePolicy { profileVerified = 0; } }
+    conflict : charger { match_attr = "conflict"; chargePolicyRef = &root.charger.chargePolicy; }
+    policy_attr : gauge { match_attr = "policy_attr"; chargePolicy = 1; }
+    policy_invalid : charger { match_attr = "policy_invalid"; chargePolicy { policy = "absent"; } }
+    age_invalid : charger { match_attr = "age_invalid"; chargePolicy { sampleMaxAgeMs = 0; } }
+    confirm_invalid : charger { match_attr = "confirm_invalid"; chargePolicy { fullConfirmMs = 60001; } }
+    cell_observe : cell { match_attr = "cell_observe"; chargerRef = &root.observe; }
+    cell_mode_bad : cell { match_attr = "cell_mode_bad"; chargerRef = &root.mode_bad; }
+    cell_unverified : cell { match_attr = "cell_unverified"; chargerRef = &root.unverified; }
+    cell_conflict : cell { match_attr = "cell_conflict"; chargerRef = &root.conflict; }
+    cell_unknown : cell { match_attr = "cell_unknown"; chargerRef = &root.policy_invalid; }
+    cell_age : cell { match_attr = "cell_age"; chargerRef = &root.age_invalid; }
+    cell_confirm : cell { match_attr = "cell_confirm"; chargerRef = &root.confirm_invalid; }
+    cell_estimator : cell { match_attr = "cell_estimator"; estimatorPolicy { estimator = 2; } }
+    cell_publish : cell { match_attr = "cell_publish"; estimatorPolicy { publishEstimate = 2; } }
+    cell_simple : cell { match_attr = "cell_simple"; estimatorPolicy { estimator = 1; } }
+    cell_two : cell { match_attr = "cell_two"; chargePolicy { mode = 0; } }
+    cell_no_version { match_attr = "cell_no_version"; deviceId = 10; }
+    legacy { match_attr = "legacy"; configVersion = 1; deviceId = 1; }
+    legacy_bad_estimator {
+        match_attr = "legacy_bad_estimator";
+        configVersion = 1;
+        deviceId = 9;
+        designCapacityMah = 3000;
+        voltageUv = 4200000;
+        chargeCurrentUa = 1200000;
+        inputCurrentUa = 500000;
+        topOffCurrentUa = 500000;
+        ocvTable = [3200000, 0, 4200000, 1000];
+        estimator = 2;
+    }
+    bad_policy_ref : gauge { match_attr = "bad_policy_ref"; chargePolicyRef = 0xffffffff; }
+    missing_standard : charger {
+        match_attr = "missing_standard";
+        chargePolicy { policy = "standard"; }
+    }
+    missing_hardware {
+        match_attr = "missing_hardware";
+        configVersion = 2;
+        deviceId = 12;
+        role = 1;
+        chargeVoltageUv = 4200000;
+        chargeCurrentUa = 1200000;
+        inputCurrentUa = 1000000;
+        chargePolicy {
+            policy = "hardware";
+            mode = 0;
+            profileVerified = 0;
+            sampleMaxAgeMs = 10000;
+        }
+    }
+    incomplete_standard : cell { match_attr = "incomplete_standard"; chargerRef = &root.missing_standard; }
+    incomplete_hardware : cell { match_attr = "incomplete_hardware"; chargerRef = &root.missing_hardware; }
+    bad_cell_policy : cell { match_attr = "bad_cell_policy"; estimatorPolicy = 1; }
+    bad_cell_curve : cell { match_attr = "bad_cell_curve"; ocvTable = [3200000, 1, 4200000, 1000]; }
+    simple_no_temp : other_cell {
+        match_attr = "simple_no_temp";
+        estimatorPolicy {
+            estimator = 1;
+            displayStepMs = 60000;
+            integrationMaxGapMs = 10000;
+            restCurrentUa = 50000;
+            restTimeMs = 300000;
+            restCorrectionIntervalMs = 60000;
+            restCorrectionPermille = 5;
+        }
+    }
+    simple_charger : simple_no_temp { match_attr = "simple_charger"; chargerRef = &root.charger; }
+    numeric_policy { match_attr = "numeric_policy"; samplingPolicy { policy = 9; } }
+    not_node { match_attr = "not_node"; samplingPolicy = 1; }
+    fast { match_attr = "fast"; samplingPolicy { defaultIntervalMs = 99; } }
+    slow { match_attr = "slow"; samplingPolicy { defaultIntervalMs = 8001; } }
+    zero_retry { match_attr = "zero_retry"; samplingPolicy { prepareRetryMs = 0; } }
+    bad_merge { match_attr = "bad_merge"; samplingPolicy { eventMergeMs = 501; } }
+    bad_notify { match_attr = "bad_notify"; samplingPolicy { maxNotifyIntervalMs = 999; } }
+    bad_policy { match_attr = "bad_policy"; samplingPolicy { policy = "fix"; } }
+    fixed { match_attr = "fixed"; samplingPolicy { policy = "fixed"; defaultIntervalMs = 100; } }
+    adaptive { match_attr = "adaptive"; samplingPolicy { policy = "adaptive"; defaultIntervalMs = 8000; } }
+    custom { match_attr = "custom"; samplingPolicy { policy = "custom"; } }
+}

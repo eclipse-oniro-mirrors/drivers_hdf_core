@@ -1,0 +1,46 @@
+/*
+ * Copyright (C) 2026 HiHope Open Source Organization .
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ * http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// Keep the example HDF USB charger in observe mode. Replace its gauge peer.
+#include "../config/hdf.hcs"
+
+root {
+    device_info {
+        example_host :: host {
+            gauge :: device {
+                device0 :: deviceNode {
+                    moduleName = "HDF_BATTERY_PSY_SOURCE";
+                    deviceMatchAttr = "legacy_fgu";
+                }
+            }
+        }
+    }
+    battery {
+        gaugeRef = &root.legacy_fgu;
+    }
+    legacy_fgu {
+        match_attr = "legacy_fgu";
+        configVersion = 1;
+        deviceId = 104;
+        role = 0;
+        batteryRef = &root.battery;
+        fieldMask = 0x17; // CAPACITY, VOLTAGE_NOW, CURRENT_NOW, PRESENT
+        supplyName = "sc27xx-fgu";
+        capacityScale = 1000;
+        invertCurrent = 0;
+        // Optional extra invalidation for a legacy provider. Normally leave it at 0.
+        pollIntervalMs = 30000;
+    }
+}
